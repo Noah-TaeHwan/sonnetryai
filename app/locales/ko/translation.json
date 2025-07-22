@@ -38,7 +38,21 @@
     "confirmNewPassword": "새 비밀번호 확인",
     "updating": "업데이트 중...",
     "updatePassword": "비밀번호 변경",
-    "havingTrouble": "문제가 있으신가요?"
+    "havingTrouble": "문제가 있으신가요?",
+    "dashboard": "대시보드",
+    "words": "단어",
+    "daysAgo": "{{count}}일 전",
+    "hoursAgo": "{{count}}시간 전",
+    "justNow": "방금 전",
+    "edit": "편집",
+    "duplicate": "복제",
+    "delete": "삭제",
+    "myAccount": "내 계정",
+    "profile": "프로필",
+    "settings": "설정",
+    "logout": "로그아웃",
+    "cancel": "취소",
+    "create": "만들기"
   },
   "landing": {
     "title": "당신의 원고가 AI와 만나는 순간",
@@ -178,5 +192,31 @@
     "passwordMismatch": "비밀번호가 일치하지 않습니다.",
     "loginNotImplemented": "아직 로그인 기능이 구현되지 않았습니다.",
     "signupNotImplemented": "아직 회원가입 기능이 구현되지 않았습니다."
+  },
+  "dashboard": {
+    "myProjects": "내 프로젝트",
+    "importTitle": "기존 원고 가져오기",
+    "importDescription": "Word, TXT 파일을 5분 만에 완벽한 프로젝트로 변환",
+    "startImport": "Smart Import 시작하기",
+    "emptyTitle": "첫 번째 이야기를 시작해보세요",
+    "emptyDescription": "새로운 프로젝트를 만들거나 기존 원고를 가져올 수 있습니다",
+    "importProject": "기존 원고 가져오기",
+    "newProject": "새 프로젝트",
+    "import": "가져오기",
+    "createNewProject": "새 프로젝트 만들기",
+    "createProjectDescription": "새로운 이야기를 시작하세요",
+    "projectTitle": "프로젝트 제목",
+    "projectTitlePlaceholder": "예: 나의 첫 번째 소설",
+    "genre": "장르",
+    "selectGenre": "장르를 선택하세요",
+    "targetWords": "목표 단어 수 (선택사항)"
+  },
+  "genres": {
+    "fantasy": "판타지",
+    "romance": "로맨스",
+    "mystery": "미스터리",
+    "thriller": "스릴러",
+    "scifi": "SF",
+    "other": "기타"
   }
 }

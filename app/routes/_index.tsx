@@ -392,7 +392,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
       <Header />
 
       {/* Hero Section */}
-      <div className="relative min-h-[90vh] flex items-center justify-center px-6 lg:px-8 pt-20">
+      <div className="relative min-h-screen flex items-center justify-center px-6 lg:px-8 pt-20">
         <div className="max-w-5xl mx-auto text-center">
           <motion.div
             custom={0}
@@ -474,10 +474,32 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
             </div>
           </motion.div>
         </div>
+
+        {/* Scroll Indicator */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1, duration: 0.8 }}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2"
+        >
+          <motion.div
+            animate={{ y: [0, 10, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            className="flex flex-col items-center gap-2 cursor-pointer"
+            onClick={() => {
+              document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            <span className="text-xs text-gray-400 uppercase tracking-widest">Scroll</span>
+            <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </motion.div>
+        </motion.div>
       </div>
 
       {/* Upload Section */}
-      <section className="relative z-10 px-6 py-24">
+      <section id="upload-section" className="relative z-10 px-6 py-24">
         <div className="max-w-5xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -541,9 +563,9 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
             viewport={{ once: true }}
-            className="relative p-12 rounded-3xl bg-gradient-to-r from-purple-900/20 via-purple-800/20 to-pink-900/20 backdrop-blur-sm border border-white/[0.08]"
+            className="relative p-12 rounded-3xl bg-gradient-to-r from-purple-900/30 via-purple-800/30 to-pink-900/30 backdrop-blur-md border border-white/[0.12]"
           >
-            <div className="absolute -inset-1 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-3xl blur-xl -z-10" />
+            <div className="absolute -inset-1 bg-gradient-to-r from-purple-600/30 to-pink-600/30 rounded-3xl blur-xl -z-10" />
             <h2 className="text-3xl md:text-4xl font-bold mb-4 gradient-text-premium">
               {t('landing.startNow')}
             </h2>

@@ -38,7 +38,23 @@
     "confirmNewPassword": "Confirm New Password",
     "updating": "Updating...",
     "updatePassword": "Update Password",
-    "havingTrouble": "Having trouble?"
+    "havingTrouble": "Having trouble?",
+    "dashboard": "Dashboard",
+    "words": "words",
+    "daysAgo": "{{count}} day ago",
+    "daysAgo_plural": "{{count}} days ago",
+    "hoursAgo": "{{count}} hour ago",
+    "hoursAgo_plural": "{{count}} hours ago",
+    "justNow": "Just now",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "myAccount": "My Account",
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Logout",
+    "cancel": "Cancel",
+    "create": "Create"
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -178,5 +194,31 @@
     "passwordMismatch": "Passwords do not match.",
     "loginNotImplemented": "Login feature is not implemented yet.",
     "signupNotImplemented": "Sign up feature is not implemented yet."
+  },
+  "dashboard": {
+    "myProjects": "My Projects",
+    "importTitle": "Import Existing Manuscript",
+    "importDescription": "Transform Word, TXT files into perfect projects in 5 minutes",
+    "startImport": "Start Smart Import",
+    "emptyTitle": "Start Your First Story",
+    "emptyDescription": "Create a new project or import an existing manuscript",
+    "importProject": "Import Manuscript",
+    "newProject": "New Project",
+    "import": "Import",
+    "createNewProject": "Create New Project",
+    "createProjectDescription": "Start a new story",
+    "projectTitle": "Project Title",
+    "projectTitlePlaceholder": "e.g., My First Novel",
+    "genre": "Genre",
+    "selectGenre": "Select a genre",
+    "targetWords": "Target Word Count (optional)"
+  },
+  "genres": {
+    "fantasy": "Fantasy",
+    "romance": "Romance",
+    "mystery": "Mystery",
+    "thriller": "Thriller",
+    "scifi": "Sci-Fi",
+    "other": "Other"
   }
 }
