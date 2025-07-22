@@ -55,6 +55,44 @@
         "description": "블록체인 기반 저작권 보호로 안전한 창작 환경 보장"
       }
     },
+    "pricing": {
+      "title": "요금제 선택",
+      "subtitle": "무료로 시작하고 필요에 따라 업그레이드하세요. 숨겨진 비용 없이 언제든 취소 가능합니다.",
+      "subtitleLine1": "무료로 시작하고 필요에 따라 업그레이드하세요.",
+      "subtitleLine2": "숨겨진 비용 없이 언제든 취소 가능합니다.",
+      "free": {
+        "name": "무료",
+        "price": "$0",
+        "period": "영원히",
+        "description": "시작하기에 완벽한 무료 플랜",
+        "cta": "무료로 시작하기"
+      },
+      "pro": {
+        "name": "프로",
+        "price": "$10",
+        "period": "월",
+        "description": "전문 작가를 위한 모든 기능",
+        "cta": "프로 체험하기",
+        "popular": "가장 인기"
+      },
+      "features": {
+        "manuscripts": "원고 {{count}}개까지",
+        "unlimitedManuscripts": "무제한 원고 작성",
+        "aiAnalysis": "기본 AI 문체 분석",
+        "advancedAiAnalysis": "실시간 AI 문체 학습",
+        "ghostText": "Ghost Text 월 5,000자",
+        "advancedGhostText": "Ghost Text 무제한",
+        "autoSave": "자동 저장",
+        "versionHistory": "30일 버전 기록",
+        "unlimitedVersionHistory": "무제한 버전 기록",
+        "exportWord": "Word/PDF 내보내기",
+        "advancedExport": "전자책 포맷 내보내기",
+        "characterAnalysis": "캐릭터 일관성 분석",
+        "plotTracking": "플롯 추적 도구",
+        "writingStats": "작성 통계 대시보드"
+      },
+      "trial": "모든 플랜은 14일 무료 체험 포함. 카드 정보 불필요."
+    },
     "demo": {
       "dragFile": "원고 파일 업로드",
       "aiAnalyzing": "AI가 원고 분석 중",

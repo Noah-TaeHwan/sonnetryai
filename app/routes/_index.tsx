@@ -22,6 +22,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Header } from "~/components/landing/Header";
+import { PricingSection } from "~/components/landing/PricingSection";
 
 export function meta({}: Route.MetaArgs): Route.Meta {
   return [
@@ -492,7 +493,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
       </section>
 
       {/* Features Section */}
-      <section className="relative z-10 py-24 px-6 lg:px-8">
+      <section id="features" className="relative z-10 py-24 px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -522,6 +523,9 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
           </div>
         </div>
       </section>
+
+      {/* Pricing Section */}
+      <PricingSection />
 
       {/* CTA Section */}
       <section className="relative z-10 px-6 py-24">
@@ -569,7 +573,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
             </span>
           </div>
           <p className="text-gray-500 text-sm">
-            © 2024 SonnetryAI. {t('landing.subtitle')}
+            © {new Date().getFullYear()} SonnetryAI. {t('landing.subtitle')}
           </p>
         </div>
       </footer>

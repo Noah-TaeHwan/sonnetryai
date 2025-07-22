@@ -30,14 +30,25 @@ export function Header() {
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
             <nav className="flex items-center gap-8">
-              <a href="#features" className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium">
+              <a 
+                href="#features" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium"
+              >
                 {t('common.features')}
               </a>
-              <a href="#pricing" className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium">
+              <a 
+                href="#pricing" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium"
+              >
                 {t('common.pricing')}
-              </a>
-              <a href="#about" className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium">
-                {t('common.about')}
               </a>
             </nav>
 
@@ -75,14 +86,27 @@ export function Header() {
             className="md:hidden border-t border-white/10 pt-4 pb-6"
           >
             <nav className="flex flex-col space-y-4 mb-6">
-              <a href="#features" className="text-gray-400 hover:text-gray-100 transition-colors">
+              <a 
+                href="#features" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+                  setIsMenuOpen(false);
+                }}
+                className="text-gray-400 hover:text-gray-100 transition-colors"
+              >
                 {t('common.features')}
               </a>
-              <a href="#pricing" className="text-gray-400 hover:text-gray-100 transition-colors">
+              <a 
+                href="#pricing" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+                  setIsMenuOpen(false);
+                }}
+                className="text-gray-400 hover:text-gray-100 transition-colors"
+              >
                 {t('common.pricing')}
-              </a>
-              <a href="#about" className="text-gray-400 hover:text-gray-100 transition-colors">
-                {t('common.about')}
               </a>
             </nav>
             

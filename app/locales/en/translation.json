@@ -55,6 +55,44 @@
         "description": "Secure creative environment with blockchain-based copyright protection"
       }
     },
+    "pricing": {
+      "title": "Choose Your Plan",
+      "subtitle": "Start free and upgrade as you grow. No hidden fees, cancel anytime.",
+      "subtitleLine1": "Start free and upgrade as you grow.",
+      "subtitleLine2": "No hidden fees, cancel anytime.",
+      "free": {
+        "name": "Free",
+        "price": "$0",
+        "period": "forever",
+        "description": "Perfect for getting started",
+        "cta": "Get Started Free"
+      },
+      "pro": {
+        "name": "Pro",
+        "price": "$10",
+        "period": "month",
+        "description": "Everything for professional writers",
+        "cta": "Start Pro Trial",
+        "popular": "Most Popular"
+      },
+      "features": {
+        "manuscripts": "Up to {{count}} manuscripts",
+        "unlimitedManuscripts": "Unlimited manuscripts",
+        "aiAnalysis": "Basic AI style analysis",
+        "advancedAiAnalysis": "Real-time AI style learning",
+        "ghostText": "Ghost Text 5,000 chars/month",
+        "advancedGhostText": "Unlimited Ghost Text",
+        "autoSave": "Auto-save",
+        "versionHistory": "30-day version history",
+        "unlimitedVersionHistory": "Unlimited version history",
+        "exportWord": "Export to Word/PDF",
+        "advancedExport": "Export to eBook formats",
+        "characterAnalysis": "Character consistency analysis",
+        "plotTracking": "Plot tracking tools",
+        "writingStats": "Writing stats dashboard"
+      },
+      "trial": "All plans include 14-day free trial. No credit card required."
+    },
     "demo": {
       "dragFile": "Upload Manuscript",
       "aiAnalyzing": "AI Analyzing Manuscript",
