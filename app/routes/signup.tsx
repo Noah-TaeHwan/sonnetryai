@@ -1,5 +1,5 @@
 import type { Route } from "./+types/signup";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -52,7 +52,13 @@ function PasswordStrength({ password }: { password: string }) {
 
   const strength = getStrength();
   const strengthColors = ["bg-red-500", "bg-orange-500", "bg-yellow-500", "bg-green-500", "bg-green-600"];
-  const strengthTexts = ["Very Weak", "Weak", "Fair", "Good", "Strong"];
+  const strengthTexts = [
+    t('auth.passwordStrength.veryWeak'),
+    t('auth.passwordStrength.weak'),
+    t('auth.passwordStrength.fair'),
+    t('auth.passwordStrength.good'),
+    t('auth.passwordStrength.strong')
+  ];
 
   return (
     <div className="mt-2">
@@ -87,11 +93,15 @@ export default function SignupPage({ loaderData, actionData }: Route.ComponentPr
   const [selectedPlan, setSelectedPlan] = useState<'free' | 'pro'>('free');
 
   // Get plan from URL params
-  const urlParams = new URLSearchParams(window.location.search);
-  const planParam = urlParams.get('plan');
-  if (planParam === 'pro' && selectedPlan !== 'pro') {
-    setSelectedPlan('pro');
-  }
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const planParam = urlParams.get('plan');
+      if (planParam === 'pro' && selectedPlan !== 'pro') {
+        setSelectedPlan('pro');
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +110,7 @@ export default function SignupPage({ loaderData, actionData }: Route.ComponentPr
       return;
     }
     if (!agreeToTerms) {
-      alert("Please agree to the terms");
+      alert(t('auth.termsRequired'));
       return;
     }
     setIsLoading(true);
@@ -154,7 +164,7 @@ export default function SignupPage({ loaderData, actionData }: Route.ComponentPr
 
           {/* Plan Selection */}
           <div className="mb-6">
-            <Label className="text-gray-300 mb-3 block">Select your plan</Label>
+            <Label className="text-gray-300 mb-3 block">{t('auth.selectPlan')}</Label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -266,7 +276,7 @@ export default function SignupPage({ loaderData, actionData }: Route.ComponentPr
                   {password === passwordConfirm ? (
                     <>
                       <Check className="h-4 w-4 text-green-400" />
-                      <span className="text-xs text-green-400">Passwords match</span>
+                      <span className="text-xs text-green-400">{t('auth.passwordsMatch')}</span>
                     </>
                   ) : (
                     <>

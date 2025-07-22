@@ -25,7 +25,20 @@
     "googleLogin": "Continue with Google",
     "welcomeBack": "Welcome back",
     "loginToContinue": "Log in to continue your writing journey",
-    "noAccountYet": "Don't have an account?"
+    "noAccountYet": "Don't have an account?",
+    "validatingLink": "Validating link...",
+    "invalidLink": "Invalid Link",
+    "linkExpiredOrInvalid": "This link has expired or is invalid.",
+    "requestNewLink": "Request New Link",
+    "passwordUpdated": "Password Updated",
+    "passwordUpdateSuccess": "Your password has been successfully updated.",
+    "setNewPassword": "Set New Password",
+    "enterNewPasswordBelow": "Enter your new password below",
+    "newPassword": "New Password",
+    "confirmNewPassword": "Confirm New Password",
+    "updating": "Updating...",
+    "updatePassword": "Update Password",
+    "havingTrouble": "Having trouble?"
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -141,7 +154,17 @@
     "rememberMe": "Remember me",
     "forgotPassword": "Forgot password?",
     "loggingIn": "Logging in...",
-    "continueWithGoogle": "Continue with Google"
+    "continueWithGoogle": "Continue with Google",
+    "selectPlan": "Select your plan",
+    "passwordStrength": {
+      "veryWeak": "Very Weak",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "passwordsMatch": "Passwords match",
+    "termsRequired": "Please agree to the terms"
   },
   "legal": {
     "termsTitle": "Terms of Service",
