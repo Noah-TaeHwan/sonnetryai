@@ -2,6 +2,7 @@ import type { Route } from "./+types/_index";
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { 
   Upload, 
   FileText, 
@@ -280,16 +281,14 @@ const FileUploadDemo: React.FC<FileUploadDemoProps> = ({ onFileSelect, t, i18n }
                 {t('landing.demo.summaryLine2')}
               </p>
             </div>
-            <Button 
-              className="btn-premium text-white px-8 py-3"
-              onClick={() => {
-                // TODO: Navigate to signup page
-                window.location.href = '/signup';
-              }}
-            >
-              {t('landing.demo.viewDetailedAnalysis')}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
+            <Link to="/signup" className="inline-block">
+              <Button 
+                className="btn-premium text-white px-8 py-3"
+              >
+                {t('landing.demo.viewDetailedAnalysis')}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
           </div>
         </motion.div>
       )}
@@ -393,7 +392,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
       <Header />
 
       {/* Hero Section */}
-      <div className="relative min-h-[90vh] flex items-center justify-center px-6 lg:px-8">
+      <div className="relative min-h-[90vh] flex items-center justify-center px-6 lg:px-8 pt-20">
         <div className="max-w-5xl mx-auto text-center">
           <motion.div
             custom={0}
@@ -442,13 +441,24 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
             animate="visible"
             className="flex flex-col sm:flex-row gap-4 justify-center items-center"
           >
-            <Button size="lg" className="btn-premium text-white px-8 py-6 text-lg rounded-xl">
-              {t('landing.getStarted')}
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-            <Button variant="outline" size="lg" className="btn-outline-premium px-8 py-6 text-lg rounded-xl text-gray-300">
-              {t('common.login')}
-            </Button>
+            <Link to="/signup" className="inline-block">
+              <Button 
+                size="lg" 
+                className="btn-premium text-white px-8 py-6 text-lg rounded-xl"
+              >
+                {t('landing.getStarted')}
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+            <Link to="/login" className="inline-block">
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="btn-outline-premium px-8 py-6 text-lg rounded-xl text-gray-300 hover:text-white"
+              >
+                {t('common.login')}
+              </Button>
+            </Link>
           </motion.div>
 
           <motion.div
@@ -458,10 +468,6 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
             animate="visible"
             className="mt-12 flex items-center justify-center gap-8 text-sm text-gray-500"
           >
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              <span>50K+ {t('landing.writers')}</span>
-            </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-green-400" />
               <span>{t('landing.demo.noCard')}</span>
@@ -545,16 +551,19 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
               {t('landing.getStartedDescription')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button 
-                size="lg" 
-                className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 text-lg font-semibold"
-              >
-                {t('landing.demo.freeTrial')}
-              </Button>
+              <Link to="/signup" className="inline-block">
+                <Button 
+                  size="lg" 
+                  className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 text-lg font-semibold"
+                >
+                  {t('landing.demo.freeTrial')}
+                </Button>
+              </Link>
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-white/30 text-white hover:bg-white/10 px-8 py-3 text-lg"
+                className="border-white/30 text-gray-200 bg-white/5 hover:bg-white/10 hover:text-white hover:border-white/50 px-8 py-3 text-lg transition-all duration-300"
+                onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 {t('landing.learnMore')}
               </Button>

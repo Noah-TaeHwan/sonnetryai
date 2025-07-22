@@ -9,14 +9,23 @@
     "password": "Password",
     "passwordConfirm": "Confirm Password",
     "rememberMe": "Remember me",
-    "forgotPassword": "Forgot password?",
+    "forgotPassword": "Reset password",
+    "resetPassword": "Reset Password",
+    "resetPasswordDescription": "Enter your email address and we'll send you a link to reset your password.",
+    "sendResetLink": "Send Reset Link",
+    "backToLogin": "Back to Login",
+    "checkYourEmail": "Check your email",
+    "resetLinkSent": "We've sent you a password reset link.",
     "startFree": "Start for Free",
     "loading": "Loading...",
     "loginInProgress": "Logging in...",
     "signupInProgress": "Creating account...",
     "alreadyHaveAccount": "Already have an account?",
     "or": "OR",
-    "googleLogin": "Continue with Google"
+    "googleLogin": "Continue with Google",
+    "welcomeBack": "Welcome back",
+    "loginToContinue": "Log in to continue your writing journey",
+    "noAccountYet": "Don't have an account?"
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -133,6 +142,12 @@
     "forgotPassword": "Forgot password?",
     "loggingIn": "Logging in...",
     "continueWithGoogle": "Continue with Google"
+  },
+  "legal": {
+    "termsTitle": "Terms of Service",
+    "privacyTitle": "Privacy Policy",
+    "effectiveDate": "Effective Date",
+    "lastUpdated": "Last Updated"
   },
   "errors": {
     "requiredFields": "Please fill in all fields.",

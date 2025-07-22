@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Card } from '~/components/ui/card';
 import { Button } from '~/components/ui/button';
 import { Badge } from '~/components/ui/badge';
@@ -101,8 +102,8 @@ export function PricingSection() {
               viewport={{ once: true }}
             >
               <Card
-                className={`relative p-8 bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] hover:border-purple-500/50 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/10 ${
-                  plan.popular ? 'ring-2 ring-purple-500/50 scale-105' : ''
+                className={`relative p-8 bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] hover:border-purple-500/50 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/10 hover:scale-[1.02] transform-gpu ${
+                  plan.popular ? 'ring-2 ring-purple-500/50 scale-105 hover:scale-[1.07]' : ''
                 }`}
               >
                 {/* Popular Badge */}
@@ -163,20 +164,18 @@ export function PricingSection() {
                 </div>
 
                 {/* CTA Button */}
-                <Button
-                  variant={plan.ctaVariant}
-                  className={`w-full py-6 text-base font-medium transition-all duration-300 ${
-                    plan.popular
-                      ? 'btn-premium text-white'
-                      : 'btn-outline-premium hover:bg-purple-500/10 hover:border-purple-500/50'
-                  }`}
-                  onClick={() => {
-                    // TODO: Navigate to signup with plan selection
-                    window.location.href = plan.popular ? '/signup?plan=pro' : '/signup?plan=free';
-                  }}
-                >
-                  {plan.ctaText}
-                </Button>
+                <Link to={plan.popular ? '/signup?plan=pro' : '/signup?plan=free'} className="block cursor-pointer">
+                  <Button
+                    variant={plan.ctaVariant}
+                    className={`w-full py-6 text-base font-medium transition-all duration-300 ${
+                      plan.popular
+                        ? 'btn-premium text-white'
+                        : 'btn-outline-premium text-gray-300 hover:text-white hover:bg-purple-500/10 hover:border-purple-500/50'
+                    }`}
+                  >
+                    {plan.ctaText}
+                  </Button>
+                </Link>
               </Card>
             </motion.div>
           ))}
