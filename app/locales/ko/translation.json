@@ -1,0 +1,106 @@
+{
+  "common": {
+    "login": "로그인",
+    "signup": "회원가입",
+    "features": "기능",
+    "pricing": "요금제",
+    "about": "소개",
+    "email": "이메일",
+    "password": "비밀번호",
+    "passwordConfirm": "비밀번호 확인",
+    "rememberMe": "로그인 상태 유지",
+    "forgotPassword": "비밀번호 찾기",
+    "startFree": "무료로 시작하기",
+    "loading": "로딩 중...",
+    "loginInProgress": "로그인 중...",
+    "signupInProgress": "가입 중...",
+    "alreadyHaveAccount": "이미 계정이 있으신가요?",
+    "or": "또는",
+    "googleLogin": "Google 계정으로 계속하기"
+  },
+  "landing": {
+    "title": "당신의 원고가 AI와 만나는 순간",
+    "subtitle": "웹소설 작가를 위한 차세대 글쓰기 플랫폼",
+    "heroTitle1": "당신의 원고가",
+    "heroTitle2": "AI와 만나는 순간",
+    "heroSubtitle": "작가의 상상력을 현실로 만드는 AI 글쓰기 파트너",
+    "uploadTitle": "원고를 업로드하고 AI의 마법을 경험하세요",
+    "uploadSubtitle": "작가님의 스타일을 학습하고 완벽한 문장을 제안합니다",
+    "badge": "AI 기반 글쓰기 플랫폼",
+    "getStarted": "시작하기",
+    "getStartedDescription": "5분 만에 AI 글쓰기 환경을 경험해보세요",
+    "writers": "작가님들",
+    "analyzeWithAI": "AI로 분석하기",
+    "learnMore": "더 알아보기",
+    "startNow": "지금 바로 시작하세요",
+    "innovationSubtitle": "웹소설 작가님들을 위한 AI 기반 글쓰기 혁신",
+    "realTimeAIDescription": "AI가 실시간으로 작가님의 스타일을 학습하고 자연스러운 문장을 제안합니다",
+    "features": {
+      "realTimeAI": "실시간 AI 어시스턴트",
+      "oneClickConvert": "원클릭 Word 변환",
+      "unlimitedSpace": "무제한 창작 공간"
+    },
+    "valueProps": {
+      "title": "웹소설 작가를 위한 완벽한 도구",
+      "smartImport": {
+        "title": "스마트 원고 분석",
+        "description": "AI가 작가님의 문체, 캐릭터, 세계관을 깊이 이해하고 학습합니다"
+      },
+      "ghostText": {
+        "title": "Ghost Text",
+        "description": "작가의 문체를 학습해 막힌 부분을 자연스럽게 이어가는 AI 어시스턴트"
+      },
+      "authorship": {
+        "title": "Authorship Ledger",
+        "description": "블록체인 기반 저작권 보호로 안전한 창작 환경 보장"
+      }
+    },
+    "demo": {
+      "dragFile": "원고 파일 업로드",
+      "aiAnalyzing": "AI가 원고 분석 중",
+      "ready": "AI 글쓰기 환경 준비 완료",
+      "dragHere": "원고를 여기로 드래그하세요",
+      "transformTime": "작가님의 원고가 AI 글쓰기 환경으로 진화합니다",
+      "uploadCTA": "원고 업로드하기",
+      "supportedFormats": "Word, TXT, PDF 등 모든 문서 형식 지원",
+      "analyzingMessage": "AI가 원고를 분석하고 작가님의 스타일을 학습합니다",
+      "aiAnalysisResult": "AI 분석 결과",
+      "analysisComplete": {
+        "style": "문체 패턴 분석 완료",
+        "characters": "주요 캐릭터 {{count}}명 식별",
+        "worldbuilding": "세계관 설정 학습 완료",
+        "expressions": "작가님의 특유 표현 {{count}}개 저장"
+      },
+      "exampleSentence": "예시 문장:",
+      "aiLearned": "AI가 작가님의 비유법을 학습했습니다",
+      "viewDetailedAnalysis": "자세한 분석 결과 보기",
+      "signupToSeeMore": "더 자세한 분석을 보려면 회원가입이 필요합니다",
+      "summaryNote": "이것은 전체 분석의 일부입니다. 상세한 AI 피드백과 개인화된 글쓰기 도구를 사용하려면 가입하세요.",
+      "summaryLine1": "이것은 전체 분석의 일부입니다.",
+      "summaryLine2": "상세한 AI 피드백과 개인화된 글쓰기 도구를 지금 바로 사용해보세요.",
+      "freeTrial": "무료 체험",
+      "noCard": "카드 정보 불필요",
+      "instantStart": "즉시 시작"
+    }
+  },
+  "auth": {
+    "termsAgreement": "서비스 이용약관 및 개인정보 처리방침에 동의합니다",
+    "termsOfService": "서비스 이용약관",
+    "privacyPolicy": "개인정보 처리방침",
+    "emailPlaceholder": "writer@example.com",
+    "passwordPlaceholder": "••••••••",
+    "passwordMinLength": "8자 이상 입력해주세요",
+    "passwordConfirmPlaceholder": "비밀번호를 다시 입력해주세요",
+    "rememberMe": "로그인 상태 유지",
+    "forgotPassword": "비밀번호 찾기",
+    "loggingIn": "로그인 중...",
+    "continueWithGoogle": "Google 계정으로 계속하기"
+  },
+  "errors": {
+    "requiredFields": "모든 필드를 입력해주세요.",
+    "emailAndPassword": "이메일과 비밀번호를 입력해주세요.",
+    "passwordMismatch": "비밀번호가 일치하지 않습니다.",
+    "loginNotImplemented": "아직 로그인 기능이 구현되지 않았습니다.",
+    "signupNotImplemented": "아직 회원가입 기능이 구현되지 않았습니다."
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "common": {
+    "login": "Login",
+    "signup": "Sign Up",
+    "features": "Features",
+    "pricing": "Pricing",
+    "about": "About",
+    "email": "Email",
+    "password": "Password",
+    "passwordConfirm": "Confirm Password",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "startFree": "Start for Free",
+    "loading": "Loading...",
+    "loginInProgress": "Logging in...",
+    "signupInProgress": "Creating account...",
+    "alreadyHaveAccount": "Already have an account?",
+    "or": "OR",
+    "googleLogin": "Continue with Google"
+  },
+  "landing": {
+    "title": "Where Your Manuscript Meets AI Magic",
+    "subtitle": "Next-generation writing platform for web novel authors",
+    "heroTitle1": "Where Your Manuscript",
+    "heroTitle2": "Meets AI Magic",
+    "heroSubtitle": "AI writing partner that transforms imagination into reality",
+    "uploadTitle": "Upload your manuscript and experience the magic of AI",
+    "uploadSubtitle": "Learn your writing style and suggest perfect sentences",
+    "badge": "AI-Powered Writing Platform",
+    "getStarted": "Get Started",
+    "getStartedDescription": "Experience AI writing environment in just 5 minutes",
+    "writers": "Writers",
+    "analyzeWithAI": "Analyze with AI",
+    "learnMore": "Learn More",
+    "startNow": "Start Now",
+    "innovationSubtitle": "AI-powered writing innovation for web novel writers",
+    "realTimeAIDescription": "AI learns your writing style in real-time and suggests natural sentences",
+    "features": {
+      "realTimeAI": "Real-time AI Assistant",
+      "oneClickConvert": "One-click Word Conversion",
+      "unlimitedSpace": "Unlimited Creative Space"
+    },
+    "valueProps": {
+      "title": "Perfect Tools for Web Novel Writers",
+      "smartImport": {
+        "title": "Smart Manuscript Analysis",
+        "description": "AI deeply understands and learns your writing style, characters, and world-building"
+      },
+      "ghostText": {
+        "title": "Ghost Text",
+        "description": "AI assistant that learns your writing style and naturally continues where you're stuck"
+      },
+      "authorship": {
+        "title": "Authorship Ledger",
+        "description": "Secure creative environment with blockchain-based copyright protection"
+      }
+    },
+    "demo": {
+      "dragFile": "Upload Manuscript",
+      "aiAnalyzing": "AI Analyzing Manuscript",
+      "ready": "AI Writing Environment Ready",
+      "dragHere": "Drag your manuscript here",
+      "transformTime": "Your manuscript evolves into an AI writing environment",
+      "uploadCTA": "Upload Manuscript",
+      "supportedFormats": "Supports all document formats including Word, TXT, PDF",
+      "analyzingMessage": "AI is analyzing your manuscript and learning your writing style",
+      "aiAnalysisResult": "AI Analysis Result",
+      "analysisComplete": {
+        "style": "Writing style pattern analysis complete",
+        "characters": "{{count}} main characters identified",
+        "worldbuilding": "World-building learned",
+        "expressions": "{{count}} unique expressions saved"
+      },
+      "exampleSentence": "Example sentence:",
+      "aiLearned": "AI has learned your metaphor patterns",
+      "viewDetailedAnalysis": "View Detailed Analysis",
+      "signupToSeeMore": "Sign up to see more detailed analysis",
+      "summaryNote": "This is a glimpse of the full analysis. Sign up to access detailed AI feedback and personalized writing tools.",
+      "summaryLine1": "This is a glimpse of the full analysis.",
+      "summaryLine2": "Try detailed AI feedback and personalized writing tools right now.",
+      "freeTrial": "Free Trial",
+      "noCard": "No Credit Card",
+      "instantStart": "Instant Start"
+    }
+  },
+  "auth": {
+    "termsAgreement": "I agree to the Terms of Service and Privacy Policy",
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy",
+    "emailPlaceholder": "writer@example.com",
+    "passwordPlaceholder": "••••••••",
+    "passwordMinLength": "At least 8 characters",
+    "passwordConfirmPlaceholder": "Re-enter your password",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "loggingIn": "Logging in...",
+    "continueWithGoogle": "Continue with Google"
+  },
+  "errors": {
+    "requiredFields": "Please fill in all fields.",
+    "emailAndPassword": "Please enter email and password.",
+    "passwordMismatch": "Passwords do not match.",
+    "loginNotImplemented": "Login feature is not implemented yet.",
+    "signupNotImplemented": "Sign up feature is not implemented yet."
+  }
+}
