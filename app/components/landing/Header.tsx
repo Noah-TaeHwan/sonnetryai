@@ -80,7 +80,7 @@ export function Header() {
               <Link to="/login">
                 <Button 
                   variant="ghost" 
-                  className="text-gray-300 hover:text-white hover:bg-white/[0.05] px-4 py-2"
+                  className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
                 >
                   {t('common.login')}
                 </Button>

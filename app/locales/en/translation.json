@@ -198,7 +198,7 @@
   "dashboard": {
     "myProjects": "My Projects",
     "importTitle": "Import Existing Manuscript",
-    "importDescription": "Transform Word, TXT files into perfect projects in 5 minutes",
+    "importDescription": "Transform existing manuscripts into SonnetryAI projects in 5 minutes",
     "startImport": "Start Smart Import",
     "emptyTitle": "Start Your First Story",
     "emptyDescription": "Create a new project or import an existing manuscript",
@@ -220,5 +220,161 @@
     "thriller": "Thriller",
     "scifi": "Sci-Fi",
     "other": "Other"
+  },
+  "import": {
+    "title": "Smart Import",
+    "backToDashboard": "Back to Dashboard",
+    "stepProgress": "Step {{current}} of {{total}}",
+    "steps": {
+      "upload": "File Upload",
+      "analysis": "AI Analysis",
+      "review": "Review & Edit",
+      "complete": "Complete"
+    },
+    "upload": {
+      "dragDropTitle": "Drag your file here or click to browse",
+      "clickToSelect": "Or click to select from your computer",
+      "supportedFormats": "Supported formats",
+      "supportedFormatsValue": ".docx, .txt, .md",
+      "maxSize": "Max size",
+      "maxSizeValue": "10MB",
+      "dropHere": "Drop your file here",
+      "tip": "Tip: Manuscripts with clear chapter divisions will result in more accurate analysis",
+      "estimatedPages": "~{{count}} pages",
+      "fileType": "File Type",
+      "lastModified": "Last Modified",
+      "changeFile": "Change File",
+      "startAnalysis": "Start Analysis",
+      "readyToAnalyze": "Your manuscript is ready for AI analysis",
+      "tryAgain": "Please try with a different file"
+    },
+    "errors": {
+      "fileTooLarge": "File is too large (max 10MB)",
+      "unsupportedFormat": "Unsupported file format"
+    },
+    "analysis": {
+      "analyzing": "Analyzing",
+      "progress": "Progress",
+      "mockData": {
+        "genre": {
+          "fantasy": "Fantasy",
+          "romance": "Romance",
+          "mystery": "Mystery",
+          "thriller": "Thriller",
+          "scifi": "Sci-Fi"
+        },
+        "pov": {
+          "firstPerson": "1st person",
+          "thirdPersonLimited": "3rd person limited",
+          "thirdPersonOmniscient": "3rd person omniscient"
+        },
+        "tense": {
+          "past": "Past",
+          "present": "Present"
+        },
+        "duration": {
+          "months": "{{count}} month",
+          "months_plural": "{{count}} months",
+          "years": "{{count}} year",
+          "years_plural": "{{count}} years",
+          "days": "{{count}} day",
+          "days_plural": "{{count}} days"
+        }
+      },
+      "stages": {
+        "parsing": "Parsing Document",
+        "structure": "Document Structure",
+        "characters": "Character Extraction",
+        "locations": "Location Mapping",
+        "timeline": "Timeline Construction",
+        "style": "Writing Style"
+      },
+      "tasks": {
+        "readingDocument": "Reading document content...",
+        "analyzingStructure": "Analyzing chapter structure...",
+        "extractingCharacters": "Identifying and extracting characters...",
+        "mappingLocations": "Mapping story locations...",
+        "buildingTimeline": "Constructing narrative timeline...",
+        "analyzingStyle": "Analyzing writing style and patterns..."
+      },
+      "findings": {
+        "structure": "{{chapters}} chapters • {{words}} words",
+        "characters": "{{main}} main • {{supporting}} supporting characters",
+        "locations": "{{count}} key locations identified",
+        "timeline": "Story spans {{duration}}",
+        "style": "{{genre}} • {{pov}}"
+      },
+      "estimatedTime": "Estimated time: ~{{minutes}} minutes",
+      "almostDone": "Almost done! Finalizing analysis..."
+    },
+    "review": {
+      "title": "Review AI Analysis Results",
+      "description": "AI has completed the analysis. Review and edit as needed.",
+      "back": "Back",
+      "continue": "Continue",
+      "tabs": {
+        "overview": "Overview",
+        "characters": "Characters",
+        "locations": "Locations",
+        "timeline": "Timeline",
+        "style": "Style"
+      },
+      "overview": {
+        "title": "Manuscript Overview",
+        "genre": "Genre",
+        "pov": "Point of View",
+        "tense": "Tense",
+        "structure": "Structure",
+        "chapters": "Total Chapters",
+        "words": "Total Words",
+        "avgChapterLength": "Avg Chapter Length",
+        "aiInsight": "AI Insight: Your manuscript follows a classic hero's journey structure with clear three-act progression. Each part has well-placed climaxes."
+      },
+      "characters": {
+        "main": "Main Character",
+        "supporting": "Supporting",
+        "appearances": "{{count}} appearances",
+        "addCharacter": "Add Character",
+        "newCharacter": "New Character"
+      },
+      "locations": {
+        "primary": "Primary Location",
+        "secondary": "Secondary",
+        "addLocation": "Add Location",
+        "newLocation": "New Location"
+      },
+      "timeline": {
+        "title": "Story Timeline",
+        "duration": "Story Duration: {{duration}}",
+        "placeholder": "Timeline visualization will be available in the next update"
+      },
+      "style": {
+        "title": "Writing Style Analysis",
+        "writingStyle": "Writing Style",
+        "styleDescription": "Your writing features rich descriptive language with a focus on character emotions and atmospheric details.",
+        "avgSentenceLength": "Avg Sentence Length",
+        "avgSentenceLengthValue": "{{value}} words",
+        "readability": "Readability",
+        "readabilityValue": "Easy to read"
+      }
+    },
+    "success": {
+      "title": "Import Complete!",
+      "subtitle": "\"{{title}}\" has been transformed into a SonnetryAI project",
+      "description": "Your manuscript is now ready for AI-enhanced writing",
+      "summary": "Import Summary",
+      "stats": {
+        "chapters": "Chapters Structured",
+        "characters": "Character Profiles",
+        "locations": "Key Locations",
+        "timeline": "Timeline"
+      },
+      "accuracy": "Analysis Accuracy",
+      "accuracyExcellent": "Excellent",
+      "whatNext": "What would you like to do next?",
+      "goToProject": "Go to Project",
+      "backToDashboard": "Back to Dashboard",
+      "importAnother": "Import Another File"
+    }
   }
 }

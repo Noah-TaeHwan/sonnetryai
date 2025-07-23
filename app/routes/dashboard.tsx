@@ -23,13 +23,13 @@ import {
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
-  DropdownMenuEnhanced as DropdownMenu,
-  DropdownMenuContentEnhanced as DropdownMenuContent,
-  DropdownMenuTriggerEnhanced as DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "~/components/ui/dropdown-menu-enhanced";
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -91,7 +91,7 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [showActions, setShowActions] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const formatRelativeTime = (date: Date) => {
     const now = new Date();
@@ -116,9 +116,7 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
     <motion.div
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
-      onHoverStart={() => setShowActions(true)}
-      onHoverEnd={() => setShowActions(false)}
-      className="relative bg-white/[0.05] backdrop-blur-xl rounded-xl border border-white/[0.12] p-6 cursor-pointer hover:bg-white/[0.08] hover:border-purple-500/40 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/15"
+      className="project-card relative bg-white/[0.05] backdrop-blur-xl rounded-xl border border-white/[0.12] p-6 cursor-pointer hover:bg-white/[0.08] hover:border-purple-500/40 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/15"
       onClick={() => navigate(`/editor/${project.id}`)}
     >
       {/* Cover Image or Default */}
@@ -153,16 +151,11 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
       )}
 
       {/* Action Menu */}
-      <AnimatePresence>
-        {showActions && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute top-4 right-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DropdownMenu>
+      <div
+        className="absolute top-4 right-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+            <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
@@ -172,25 +165,52 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-gray-900/95 backdrop-blur-lg border-gray-700">
-                <DropdownMenuItem onClick={onEdit} className="text-gray-200 hover:text-white hover:bg-white/10">
+              <DropdownMenuContent 
+                align="end" 
+                className="bg-gray-900/95 backdrop-blur-lg border-gray-700"
+                onInteractOutside={(e) => {
+                  // Prevent closing when clicking inside the card
+                  if (e.target instanceof Element && e.target.closest('.project-card')) {
+                    e.preventDefault();
+                  }
+                }}>
+                <DropdownMenuItem 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit();
+                    setDropdownOpen(false);
+                  }} 
+                  className="text-gray-200 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
                   <Edit3 className="mr-2 h-4 w-4" />
                   {t('common.edit')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onDuplicate} className="text-gray-200 hover:text-white hover:bg-white/10">
+                <DropdownMenuItem 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDuplicate();
+                    setDropdownOpen(false);
+                  }} 
+                  className="text-gray-200 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
                   <Copy className="mr-2 h-4 w-4" />
                   {t('common.duplicate')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-gray-700" />
-                <DropdownMenuItem onClick={onDelete} className="text-red-400 hover:text-red-300 hover:bg-red-500/10">
+                <DropdownMenuItem 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete();
+                    setDropdownOpen(false);
+                  }} 
+                  className="text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                >
                   <Trash2 className="mr-2 h-4 w-4" />
                   {t('common.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </div>
     </motion.div>
   );
 }
@@ -317,7 +337,8 @@ function EmptyState() {
         </Button>
         <Button
           variant="outline"
-          className="border-gray-600 text-gray-200 hover:text-white hover:bg-white/10 hover:border-gray-500 transition-all"
+          className="border-gray-500 text-white hover:text-white bg-gray-900 hover:bg-white/10 hover:border-gray-400 transition-all"
+          onClick={() => setShowNewProjectModal(true)}
         >
           <Plus className="mr-2 h-4 w-4" />
           {t('dashboard.newProject')}
@@ -378,7 +399,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-gray-300 hover:text-white"
+                className="text-white hover:text-white hover:bg-white/10"
               >
                 <HelpCircle className="h-5 w-5" />
               </Button>
@@ -387,7 +408,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-gray-300 hover:text-white"
+                className="text-white hover:text-white hover:bg-white/10"
               >
                 <Settings className="h-5 w-5" />
               </Button>
@@ -397,7 +418,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="flex items-center gap-2 text-gray-300 hover:text-white"
+                    className="flex items-center gap-2 text-white hover:text-white hover:bg-white/10"
                   >
                     <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center">
                       <User className="h-4 w-4 text-white" />
@@ -406,15 +427,15 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-gray-900/95 backdrop-blur-lg border-gray-700 w-48">
-                  <DropdownMenuLabel className="text-gray-300">
+                  <DropdownMenuLabel className="text-white">
                     {t('common.myAccount')}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-gray-700" />
-                  <DropdownMenuItem className="text-gray-200 hover:text-white hover:bg-white/10">
+                  <DropdownMenuItem className="text-white hover:text-white hover:bg-white/10 cursor-pointer">
                     <User className="mr-2 h-4 w-4" />
                     {t('common.profile')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="text-gray-200 hover:text-white hover:bg-white/10">
+                  <DropdownMenuItem className="text-white hover:text-white hover:bg-white/10 cursor-pointer">
                     <Settings className="mr-2 h-4 w-4" />
                     {t('common.settings')}
                   </DropdownMenuItem>
@@ -447,7 +468,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
             <Button
               onClick={() => setShowNewProjectModal(true)}
               variant="outline"
-              className="border-gray-600 text-gray-200 hover:text-white hover:bg-white/10 hover:border-gray-500 transition-all"
+              className="border-gray-500 text-white hover:text-white bg-gray-900 hover:bg-white/10 hover:border-gray-400 transition-all"
             >
               <Plus className="mr-2 h-4 w-4" />
               {t('dashboard.newProject')}
@@ -544,7 +565,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
             <Button
               variant="outline"
               onClick={() => setShowNewProjectModal(false)}
-              className="border-gray-600 text-gray-200 hover:text-white hover:bg-white/10 hover:border-gray-500 transition-all"
+              className="border-gray-500 text-white hover:text-white hover:bg-white/10 hover:border-gray-400 transition-all"
             >
               {t('common.cancel')}
             </Button>

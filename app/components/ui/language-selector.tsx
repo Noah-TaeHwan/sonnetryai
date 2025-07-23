@@ -38,10 +38,10 @@ export function LanguageSelector() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 bg-white/[0.03] backdrop-blur-md rounded-lg border border-white/[0.08] hover:bg-white/[0.05] transition-all duration-200"
+        className="flex items-center gap-2 px-3 py-2 bg-white/[0.08] backdrop-blur-md rounded-lg border border-white/[0.12] hover:bg-white/[0.12] hover:border-white/[0.20] transition-all duration-200"
       >
-        <Globe className="w-4 h-4 text-gray-400" />
-        <span className="text-sm font-medium text-gray-300">{currentLang.label}</span>
+        <Globe className="w-4 h-4 text-gray-300" />
+        <span className="text-sm font-medium text-white">{currentLang.label}</span>
       </motion.button>
 
       <AnimatePresence>
@@ -51,18 +51,18 @@ export function LanguageSelector() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-40 bg-gray-900/90 backdrop-blur-xl rounded-lg border border-white/[0.08] overflow-hidden shadow-xl"
+            className="absolute right-0 mt-2 w-40 bg-gray-900 backdrop-blur-xl rounded-lg border border-white/[0.12] overflow-hidden shadow-xl"
           >
             {languages.map((lang) => (
               <button
                 key={lang.code}
                 onClick={() => changeLanguage(lang.code)}
-                className={`w-full px-4 py-3 flex items-center gap-3 hover:bg-white/[0.05] transition-colors ${
-                  i18n.language === lang.code ? 'bg-white/[0.08]' : ''
+                className={`w-full px-4 py-3 flex items-center gap-3 hover:bg-white/[0.10] transition-colors ${
+                  i18n.language === lang.code ? 'bg-white/[0.12]' : ''
                 }`}
               >
                 <span className="text-lg">{lang.flag}</span>
-                <span className="text-sm font-medium text-gray-300 flex-1 text-left">{lang.label}</span>
+                <span className="text-sm font-medium text-white flex-1 text-left">{lang.label}</span>
                 {i18n.language === lang.code && (
                   <Check className="w-4 h-4 text-purple-400" />
                 )}

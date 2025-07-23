@@ -196,7 +196,7 @@
   "dashboard": {
     "myProjects": "내 프로젝트",
     "importTitle": "기존 원고 가져오기",
-    "importDescription": "Word, TXT 파일을 5분 만에 완벽한 프로젝트로 변환",
+    "importDescription": "기존 원고를 5분 만에 SonnetryAI 프로젝트로 변환하기",
     "startImport": "Smart Import 시작하기",
     "emptyTitle": "첫 번째 이야기를 시작해보세요",
     "emptyDescription": "새로운 프로젝트를 만들거나 기존 원고를 가져올 수 있습니다",
@@ -218,5 +218,158 @@
     "thriller": "스릴러",
     "scifi": "SF",
     "other": "기타"
+  },
+  "import": {
+    "title": "Smart Import",
+    "backToDashboard": "대시보드로 돌아가기",
+    "stepProgress": "{{total}}단계 중 {{current}}단계",
+    "steps": {
+      "upload": "파일 업로드",
+      "analysis": "AI 분석",
+      "review": "검토 및 수정",
+      "complete": "완료"
+    },
+    "upload": {
+      "dragDropTitle": "파일을 여기에 끌어다 놓거나 클릭하여 선택하세요",
+      "clickToSelect": "또는 클릭하여 컴퓨터에서 선택",
+      "supportedFormats": "지원 형식",
+      "supportedFormatsValue": ".docx, .txt, .md",
+      "maxSize": "최대 크기",
+      "maxSizeValue": "10MB",
+      "dropHere": "파일을 여기에 놓으세요",
+      "tip": "팁: 챕터가 명확히 구분된 원고일수록 더 정확한 분석이 가능합니다",
+      "estimatedPages": "약 {{count}}페이지",
+      "fileType": "파일 형식",
+      "lastModified": "마지막 수정",
+      "changeFile": "파일 변경",
+      "startAnalysis": "분석 시작하기",
+      "readyToAnalyze": "원고가 AI 분석을 위한 준비가 완료되었습니다",
+      "tryAgain": "다른 파일로 다시 시도해주세요"
+    },
+    "errors": {
+      "fileTooLarge": "파일이 너무 큽니다 (최대 10MB)",
+      "unsupportedFormat": "지원하지 않는 파일 형식입니다"
+    },
+    "analysis": {
+      "analyzing": "분석 중",
+      "progress": "진행률",
+      "mockData": {
+        "genre": {
+          "fantasy": "판타지",
+          "romance": "로맨스",
+          "mystery": "미스터리",
+          "thriller": "스릴러",
+          "scifi": "SF"
+        },
+        "pov": {
+          "firstPerson": "1인칭",
+          "thirdPersonLimited": "3인칭 제한적 시점",
+          "thirdPersonOmniscient": "3인칭 전지적 시점"
+        },
+        "tense": {
+          "past": "과거",
+          "present": "현재"
+        },
+        "duration": {
+          "months": "{{count}}개월",
+          "years": "{{count}}년",
+          "days": "{{count}}일"
+        }
+      },
+      "stages": {
+        "parsing": "문서 파싱",
+        "structure": "문서 구조",
+        "characters": "캐릭터 추출",
+        "locations": "장소 매핑",
+        "timeline": "타임라인 구성",
+        "style": "문체 분석"
+      },
+      "tasks": {
+        "readingDocument": "문서 내용을 읽고 있습니다...",
+        "analyzingStructure": "챕터 구조를 분석하고 있습니다...",
+        "extractingCharacters": "등장인물을 식별하고 추출하고 있습니다...",
+        "mappingLocations": "이야기의 장소를 매핑하고 있습니다...",
+        "buildingTimeline": "서사의 타임라인을 구성하고 있습니다...",
+        "analyzingStyle": "문체와 패턴을 분석하고 있습니다..."
+      },
+      "findings": {
+        "structure": "{{chapters}}개 챕터 • {{words}} 단어",
+        "characters": "주요 인물 {{main}}명 • 보조 인물 {{supporting}}명",
+        "locations": "주요 장소 {{count}}곳 발견",
+        "timeline": "이야기 기간: {{duration}}",
+        "style": "{{genre}} • {{pov}}"
+      },
+      "estimatedTime": "예상 시간: 약 {{minutes}}분",
+      "almostDone": "거의 완료되었습니다! 분석을 마무리하는 중..."
+    },
+    "review": {
+      "title": "AI 분석 결과 검토",
+      "description": "AI가 분석을 완료했습니다. 필요에 따라 검토하고 수정하세요.",
+      "back": "이전",
+      "continue": "계속",
+      "tabs": {
+        "overview": "개요",
+        "characters": "인물",
+        "locations": "장소",
+        "timeline": "타임라인",
+        "style": "문체"
+      },
+      "overview": {
+        "title": "원고 개요",
+        "genre": "장르",
+        "pov": "시점",
+        "tense": "시제",
+        "structure": "구조",
+        "chapters": "전체 챕터",
+        "words": "전체 단어",
+        "avgChapterLength": "평균 챕터 길이",
+        "aiInsight": "AI 인사이트: 전형적인 영웅의 여정 구조를 따르고 있습니다. 3막 구조가 명확하며, 각 파트의 클라이맥스가 잘 배치되어 있습니다."
+      },
+      "characters": {
+        "main": "주인공",
+        "supporting": "조연",
+        "appearances": "{{count}}회 등장",
+        "addCharacter": "인물 추가",
+        "newCharacter": "새 인물"
+      },
+      "locations": {
+        "primary": "주요 장소",
+        "secondary": "보조 장소",
+        "addLocation": "장소 추가",
+        "newLocation": "새 장소"
+      },
+      "timeline": {
+        "title": "스토리 타임라인",
+        "duration": "스토리 기간: {{duration}}",
+        "placeholder": "타임라인 시각화는 다음 업데이트에서 제공될 예정입니다"
+      },
+      "style": {
+        "title": "문체 분석",
+        "writingStyle": "문체",
+        "styleDescription": "작가님의 문체는 캐릭터의 감정과 분위기 묘사에 중점을 둔 풍부한 서술적 언어가 특징입니다.",
+        "avgSentenceLength": "평균 문장 길이",
+        "avgSentenceLengthValue": "{{value}} 단어",
+        "readability": "가독성",
+        "readabilityValue": "읽기 쉬움"
+      }
+    },
+    "success": {
+      "title": "가져오기 완료!",
+      "subtitle": "\"{{title}}\"이(가) SonnetryAI 프로젝트로 변환되었습니다",
+      "description": "이제 AI 강화 글쓰기를 시작할 준비가 되었습니다",
+      "summary": "가져오기 요약",
+      "stats": {
+        "chapters": "챕터 구조화 완료",
+        "characters": "캐릭터 프로필",
+        "locations": "주요 장소",
+        "timeline": "타임라인"
+      },
+      "accuracy": "분석 정확도",
+      "accuracyExcellent": "우수",
+      "whatNext": "이제 무엇을 하시겠습니까?",
+      "goToProject": "프로젝트로 이동",
+      "backToDashboard": "대시보드로 돌아가기",
+      "importAnother": "다른 파일 가져오기"
+    }
   }
 }
