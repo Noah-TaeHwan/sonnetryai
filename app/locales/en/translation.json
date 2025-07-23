@@ -56,7 +56,10 @@
     "cancel": "Cancel",
     "create": "Create",
     "save": "Save",
-    "optional": "Optional"
+    "optional": "Optional",
+    "saving": "Saving",
+    "saved": "Saved",
+    "toExit": "to exit"
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -644,6 +647,78 @@
       "prolificDesc": "Completed 10 projects",
       "goalCrusher": "Goal Crusher",
       "goalCrusherDesc": "Met monthly goal 3 times"
+    }
+  },
+  "editor": {
+    "project": "Project",
+    "writing": "Writing",
+    "story": "Story",
+    "aiAssistant": "AI Assistant",
+    "aiChatTitle": "AI Chat",
+    "unsaved": "Unsaved",
+    "startWriting": "Start writing here...",
+    "line": "Line",
+    "traditionalMode": "Normal Mode",
+    "todayProgress": "Today's Progress",
+    "writingTime": "Writing Time",
+    "streak": "Streak",
+    "days": "days",
+    "askAI": "Ask AI anything...",
+    "aiThinking": "AI is thinking",
+    "quickActions": {
+      "continue": "Continue",
+      "improve": "Improve",
+      "brainstorm": "Brainstorm"
+    },
+    "aiChat": {
+      "newConversation": "New Conversation",
+      "clearConversation": "Clear Conversation",
+      "deleteConversation": "Delete Conversation"
+    },
+    "characters": "Characters",
+    "locations": "Locations",
+    "openFullChat": "Open full chat",
+    "aiChatEmpty": "AI assistant is here to help with your writing",
+    "aiChatHelp": "How can I help you?",
+    "modes": {
+      "normal": "Normal Mode",
+      "aiAssisted": "AI-Assisted Mode",
+      "focus": "Focus Mode",
+      "description": {
+        "normal": "Basic editor features only",
+        "aiAssisted": "AI helps with your writing",
+        "focus": "Distraction-free writing"
+      }
+    },
+    "explorer": {
+      "title": "Project Explorer",
+      "part": "Part",
+      "chapter": "Chapter",
+      "scene": "Scene",
+      "newChapter": "New Chapter",
+      "rename": "Rename",
+      "delete": "Delete",
+      "current": "Current",
+      "completed": "Completed",
+      "incomplete": "In Progress",
+      "searchPlaceholder": "Search chapters...",
+      "aiSearchPlaceholder": "e.g., 'scene where John fights Sarah'",
+      "normalSearchMode": "Normal Search",
+      "aiSearchMode": "AI Search",
+      "switchToNormal": "Normal Search",
+      "switchToAI": "AI Search",
+      "newChapterDescription": "Create a new chapter in your project",
+      "chapterTitle": "Title",
+      "chapterTitlePlaceholder": "Enter chapter title",
+      "selectPart": "Part"
+    },
+    "noChapterOpen": "No chapter open. Select a chapter from the explorer.",
+    "ghostTextSettings": "Ghost Text Settings",
+    "stats": {
+      "todayWords": "Today's Words",
+      "totalWords": "Total Words",
+      "averageSpeed": "Average Speed",
+      "wordsPerMinute": "{{count}} words/min"
     }
   }
 }

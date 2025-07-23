@@ -11,6 +11,7 @@ export default [
   route("help", "routes/help.tsx"),
   route("settings", "routes/settings.tsx"),
   route("profile", "routes/profile.tsx"),
+  route("editor/:projectId", "routes/editor.$projectId.tsx"),
   route("terms", "routes/terms.tsx"),
   route("privacy", "routes/privacy.tsx"),
 ] satisfies RouteConfig;

@@ -1,0 +1,98 @@
+/* Scrollbar styles for auto-hide functionality */
+
+/* Reserve space for scrollbar to prevent layout shift */
+.scrollbar-stable {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+/* Hide scrollbar by default */
+.scrollbar-hide {
+  overflow-y: scroll; /* Always show scrollbar space */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  width: 8px; /* Reserve space */
+  height: 8px;
+  background: transparent;
+}
+
+.scrollbar-hide::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-hide::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 4px;
+}
+
+/* Show scrollbar on hover or when scrolling */
+.scrollbar-hide:hover,
+.scrollbar-hide:focus-within {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(156, 163, 175, 0.3) transparent; /* Firefox */
+}
+
+.scrollbar-hide:hover::-webkit-scrollbar-thumb,
+.scrollbar-hide:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.3);
+  transition: background-color 0.2s ease;
+}
+
+.scrollbar-hide:hover::-webkit-scrollbar-track,
+.scrollbar-hide:focus-within::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-hide:hover::-webkit-scrollbar-thumb,
+.scrollbar-hide:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.3);
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.scrollbar-hide:hover::-webkit-scrollbar-thumb:hover,
+.scrollbar-hide:focus-within::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.5);
+}
+
+/* Animation for smooth appearance */
+@keyframes fadeInScrollbar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.scrollbar-hide:hover::-webkit-scrollbar-thumb,
+.scrollbar-hide:focus-within::-webkit-scrollbar-thumb {
+  animation: fadeInScrollbar 0.3s ease;
+}
+
+/* Global scrollbar styles for consistency */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.3) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.3);
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.5);
+}
