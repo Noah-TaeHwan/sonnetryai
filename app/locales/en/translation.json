@@ -54,7 +54,9 @@
     "settings": "Settings",
     "logout": "Logout",
     "cancel": "Cancel",
-    "create": "Create"
+    "create": "Create",
+    "save": "Save",
+    "optional": "Optional"
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -211,15 +213,37 @@
     "projectTitlePlaceholder": "e.g., My First Novel",
     "genre": "Genre",
     "selectGenre": "Select a genre",
-    "targetWords": "Target Word Count (optional)"
+    "targetWords": "Target Word Count (optional)",
+    "projectType": "Project Type",
+    "projectDescription": "Project Description",
+    "projectDescriptionPlaceholder": "Write a brief synopsis or concept of your story...",
+    "editProject": "Edit Project",
+    "editProjectDescription": "Update your project information"
   },
   "genres": {
     "fantasy": "Fantasy",
     "romance": "Romance",
+    "action": "Action",
+    "adventure": "Adventure",
     "mystery": "Mystery",
     "thriller": "Thriller",
     "scifi": "Sci-Fi",
+    "horror": "Horror",
+    "comedy": "Comedy",
+    "drama": "Drama",
+    "sliceOfLife": "Slice of Life",
+    "historical": "Historical",
+    "isekai": "Isekai",
+    "xianxia": "Xianxia/Cultivation",
+    "literary": "Literary Fiction",
     "other": "Other"
+  },
+  "projectTypes": {
+    "novel": "Novel",
+    "shortStory": "Short Story",
+    "serialNovel": "Serial Novel",
+    "screenplay": "Screenplay",
+    "poetry": "Poetry"
   },
   "import": {
     "title": "Smart Import",

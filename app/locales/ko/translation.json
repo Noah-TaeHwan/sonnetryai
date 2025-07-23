@@ -52,7 +52,9 @@
     "settings": "설정",
     "logout": "로그아웃",
     "cancel": "취소",
-    "create": "만들기"
+    "create": "만들기",
+    "save": "저장",
+    "optional": "선택사항"
   },
   "landing": {
     "title": "당신의 원고가 AI와 만나는 순간",
@@ -209,15 +211,37 @@
     "projectTitlePlaceholder": "예: 나의 첫 번째 소설",
     "genre": "장르",
     "selectGenre": "장르를 선택하세요",
-    "targetWords": "목표 단어 수 (선택사항)"
+    "targetWords": "목표 단어 수 (선택사항)",
+    "projectType": "프로젝트 유형",
+    "projectDescription": "프로젝트 설명",
+    "projectDescriptionPlaceholder": "이야기의 간단한 줄거리나 컨셉을 적어주세요...",
+    "editProject": "프로젝트 편집",
+    "editProjectDescription": "프로젝트 정보를 수정하세요"
   },
   "genres": {
     "fantasy": "판타지",
     "romance": "로맨스",
+    "action": "액션",
+    "adventure": "어드벤처",
     "mystery": "미스터리",
     "thriller": "스릴러",
     "scifi": "SF",
+    "horror": "공포",
+    "comedy": "코미디",
+    "drama": "드라마",
+    "sliceOfLife": "일상",
+    "historical": "역사",
+    "isekai": "이세계",
+    "xianxia": "무협/선협",
+    "literary": "순문학",
     "other": "기타"
+  },
+  "projectTypes": {
+    "novel": "장편소설",
+    "shortStory": "단편소설",
+    "serialNovel": "연재소설",
+    "screenplay": "시나리오",
+    "poetry": "시"
   },
   "import": {
     "title": "Smart Import",

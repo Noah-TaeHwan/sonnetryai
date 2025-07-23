@@ -19,7 +19,10 @@ import {
   Trash2,
   Edit3,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  PenTool,
+  BookMarked,
+  AlignLeft
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -353,16 +356,44 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const { projects } = loaderData;
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [showEditProjectModal, setShowEditProjectModal] = useState(false);
+  const [editingProject, setEditingProject] = useState<any>(null);
   const [newProject, setNewProject] = useState({
     title: '',
     genre: '',
-    targetWords: ''
+    projectType: 'novel',
+    description: ''
+  });
+  const [editProject, setEditProject] = useState({
+    id: '',
+    title: '',
+    genre: '',
+    projectType: 'novel',
+    description: ''
   });
 
   const handleCreateProject = () => {
     // TODO: Create project via API
     console.log('Creating project:', newProject);
     setShowNewProjectModal(false);
+  };
+
+  const handleEditProject = (project: any) => {
+    setEditingProject(project);
+    setEditProject({
+      id: project.id,
+      title: project.title,
+      genre: project.genre || '',
+      projectType: 'novel', // Default since we don't have this in the mock data yet
+      description: '' // Default since we don't have this in the mock data yet
+    });
+    setShowEditProjectModal(true);
+  };
+
+  const handleSaveProject = () => {
+    // TODO: Update project via API
+    console.log('Updating project:', editProject);
+    setShowEditProjectModal(false);
   };
 
   return (
@@ -501,7 +532,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 <ProjectCard
                   key={project.id}
                   project={project}
-                  onEdit={() => console.log('Edit', project.id)}
+                  onEdit={() => handleEditProject(project)}
                   onDuplicate={() => console.log('Duplicate', project.id)}
                   onDelete={() => console.log('Delete', project.id)}
                 />
@@ -514,16 +545,17 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
 
       {/* New Project Modal */}
       <Dialog open={showNewProjectModal} onOpenChange={setShowNewProjectModal}>
-        <DialogContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700 text-white">
+        <DialogContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700 text-white max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{t('dashboard.createNewProject')}</DialogTitle>
+            <DialogTitle className="text-2xl">{t('dashboard.createNewProject')}</DialogTitle>
             <DialogDescription className="text-gray-300">
               {t('dashboard.createProjectDescription')}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-6 py-4">
+            {/* Project Title */}
             <div>
-              <Label htmlFor="title" className="text-gray-300">
+              <Label htmlFor="title" className="text-gray-300 mb-2 block">
                 {t('dashboard.projectTitle')}
               </Label>
               <Input
@@ -531,41 +563,83 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 value={newProject.title}
                 onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
                 placeholder={t('dashboard.projectTitlePlaceholder')}
-                className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500"
+                className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500 h-11"
+                autoFocus
               />
             </div>
-            <div>
-              <Label htmlFor="genre" className="text-gray-300">
-                {t('dashboard.genre')}
-              </Label>
-              <Select
-                value={newProject.genre}
-                onValueChange={(value) => setNewProject({ ...newProject, genre: value })}
-              >
-                <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white">
-                  <SelectValue placeholder={t('dashboard.selectGenre')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fantasy">{t('genres.fantasy')}</SelectItem>
-                  <SelectItem value="romance">{t('genres.romance')}</SelectItem>
-                  <SelectItem value="mystery">{t('genres.mystery')}</SelectItem>
-                  <SelectItem value="thriller">{t('genres.thriller')}</SelectItem>
-                  <SelectItem value="scifi">{t('genres.scifi')}</SelectItem>
-                  <SelectItem value="other">{t('genres.other')}</SelectItem>
-                </SelectContent>
-              </Select>
+
+            {/* Project Type and Genre Row */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Project Type */}
+              <div>
+                <Label htmlFor="projectType" className="text-gray-300 mb-2 flex items-center gap-2">
+                  <PenTool className="w-4 h-4 text-purple-400" />
+                  {t('dashboard.projectType')}
+                </Label>
+                <Select
+                  value={newProject.projectType}
+                  onValueChange={(value) => setNewProject({ ...newProject, projectType: value })}
+                >
+                  <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="novel">{t('projectTypes.novel')}</SelectItem>
+                    <SelectItem value="shortStory">{t('projectTypes.shortStory')}</SelectItem>
+                    <SelectItem value="serialNovel">{t('projectTypes.serialNovel')}</SelectItem>
+                    <SelectItem value="screenplay">{t('projectTypes.screenplay')}</SelectItem>
+                    <SelectItem value="poetry">{t('projectTypes.poetry')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Genre */}
+              <div>
+                <Label htmlFor="genre" className="text-gray-300 mb-2 flex items-center gap-2">
+                  <BookMarked className="w-4 h-4 text-purple-400" />
+                  {t('dashboard.genre')}
+                </Label>
+                <Select
+                  value={newProject.genre}
+                  onValueChange={(value) => setNewProject({ ...newProject, genre: value })}
+                >
+                  <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
+                    <SelectValue placeholder={t('dashboard.selectGenre')} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    <SelectItem value="fantasy">{t('genres.fantasy')}</SelectItem>
+                    <SelectItem value="romance">{t('genres.romance')}</SelectItem>
+                    <SelectItem value="action">{t('genres.action')}</SelectItem>
+                    <SelectItem value="adventure">{t('genres.adventure')}</SelectItem>
+                    <SelectItem value="mystery">{t('genres.mystery')}</SelectItem>
+                    <SelectItem value="thriller">{t('genres.thriller')}</SelectItem>
+                    <SelectItem value="scifi">{t('genres.scifi')}</SelectItem>
+                    <SelectItem value="horror">{t('genres.horror')}</SelectItem>
+                    <SelectItem value="comedy">{t('genres.comedy')}</SelectItem>
+                    <SelectItem value="drama">{t('genres.drama')}</SelectItem>
+                    <SelectItem value="sliceOfLife">{t('genres.sliceOfLife')}</SelectItem>
+                    <SelectItem value="historical">{t('genres.historical')}</SelectItem>
+                    <SelectItem value="isekai">{t('genres.isekai')}</SelectItem>
+                    <SelectItem value="xianxia">{t('genres.xianxia')}</SelectItem>
+                    <SelectItem value="literary">{t('genres.literary')}</SelectItem>
+                    <SelectItem value="other">{t('genres.other')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+
+            {/* Description (Optional) */}
             <div>
-              <Label htmlFor="target" className="text-gray-300">
-                {t('dashboard.targetWords')}
+              <Label htmlFor="description" className="text-gray-300 mb-2 flex items-center gap-2">
+                <AlignLeft className="w-4 h-4 text-purple-400" />
+                {t('dashboard.projectDescription')} <span className="text-gray-500 text-sm font-normal">{t('common.optional')}</span>
               </Label>
-              <Input
-                id="target"
-                type="number"
-                value={newProject.targetWords}
-                onChange={(e) => setNewProject({ ...newProject, targetWords: e.target.value })}
-                placeholder="50000"
-                className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500"
+              <textarea
+                id="description"
+                value={newProject.description}
+                onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+                placeholder={t('dashboard.projectDescriptionPlaceholder')}
+                className="w-full bg-white/[0.03] border border-white/[0.08] text-white placeholder:text-gray-500 rounded-md px-3 py-2 h-24 resize-none focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500/50"
               />
             </div>
           </div>
@@ -583,6 +657,125 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               disabled={!newProject.title}
             >
               {t('common.create')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Modal */}
+      <Dialog open={showEditProjectModal} onOpenChange={setShowEditProjectModal}>
+        <DialogContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">{t('dashboard.editProject')}</DialogTitle>
+            <DialogDescription className="text-gray-300">
+              {t('dashboard.editProjectDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            {/* Project Title */}
+            <div>
+              <Label htmlFor="edit-title" className="text-gray-300 mb-2 block">
+                {t('dashboard.projectTitle')}
+              </Label>
+              <Input
+                id="edit-title"
+                value={editProject.title}
+                onChange={(e) => setEditProject({ ...editProject, title: e.target.value })}
+                placeholder={t('dashboard.projectTitlePlaceholder')}
+                className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500 h-11"
+                autoFocus
+              />
+            </div>
+
+            {/* Project Type and Genre Row */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Project Type */}
+              <div>
+                <Label htmlFor="edit-projectType" className="text-gray-300 mb-2 flex items-center gap-2">
+                  <PenTool className="w-4 h-4 text-purple-400" />
+                  {t('dashboard.projectType')}
+                </Label>
+                <Select
+                  value={editProject.projectType}
+                  onValueChange={(value) => setEditProject({ ...editProject, projectType: value })}
+                >
+                  <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="novel">{t('projectTypes.novel')}</SelectItem>
+                    <SelectItem value="shortStory">{t('projectTypes.shortStory')}</SelectItem>
+                    <SelectItem value="serialNovel">{t('projectTypes.serialNovel')}</SelectItem>
+                    <SelectItem value="screenplay">{t('projectTypes.screenplay')}</SelectItem>
+                    <SelectItem value="poetry">{t('projectTypes.poetry')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Genre */}
+              <div>
+                <Label htmlFor="edit-genre" className="text-gray-300 mb-2 flex items-center gap-2">
+                  <BookMarked className="w-4 h-4 text-purple-400" />
+                  {t('dashboard.genre')}
+                </Label>
+                <Select
+                  value={editProject.genre}
+                  onValueChange={(value) => setEditProject({ ...editProject, genre: value })}
+                >
+                  <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
+                    <SelectValue placeholder={t('dashboard.selectGenre')} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    <SelectItem value="fantasy">{t('genres.fantasy')}</SelectItem>
+                    <SelectItem value="romance">{t('genres.romance')}</SelectItem>
+                    <SelectItem value="action">{t('genres.action')}</SelectItem>
+                    <SelectItem value="adventure">{t('genres.adventure')}</SelectItem>
+                    <SelectItem value="mystery">{t('genres.mystery')}</SelectItem>
+                    <SelectItem value="thriller">{t('genres.thriller')}</SelectItem>
+                    <SelectItem value="scifi">{t('genres.scifi')}</SelectItem>
+                    <SelectItem value="horror">{t('genres.horror')}</SelectItem>
+                    <SelectItem value="comedy">{t('genres.comedy')}</SelectItem>
+                    <SelectItem value="drama">{t('genres.drama')}</SelectItem>
+                    <SelectItem value="sliceOfLife">{t('genres.sliceOfLife')}</SelectItem>
+                    <SelectItem value="historical">{t('genres.historical')}</SelectItem>
+                    <SelectItem value="isekai">{t('genres.isekai')}</SelectItem>
+                    <SelectItem value="xianxia">{t('genres.xianxia')}</SelectItem>
+                    <SelectItem value="literary">{t('genres.literary')}</SelectItem>
+                    <SelectItem value="other">{t('genres.other')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Description (Optional) */}
+            <div>
+              <Label htmlFor="edit-description" className="text-gray-300 mb-2 flex items-center gap-2">
+                <AlignLeft className="w-4 h-4 text-purple-400" />
+                {t('dashboard.projectDescription')} <span className="text-gray-500 text-sm font-normal">{t('common.optional')}</span>
+              </Label>
+              <textarea
+                id="edit-description"
+                value={editProject.description}
+                onChange={(e) => setEditProject({ ...editProject, description: e.target.value })}
+                placeholder={t('dashboard.projectDescriptionPlaceholder')}
+                className="w-full bg-white/[0.03] border border-white/[0.08] text-white placeholder:text-gray-500 rounded-md px-3 py-2 h-24 resize-none focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500/50"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowEditProjectModal(false)}
+              className="border-gray-500 text-white hover:text-white hover:bg-white/10 hover:border-gray-400 transition-all"
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              onClick={handleSaveProject}
+              className="btn-premium text-white"
+              disabled={!editProject.title}
+            >
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
