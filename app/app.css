@@ -149,14 +149,16 @@ body {
 
 /* Premium buttons */
 .btn-premium {
-  @apply relative overflow-hidden;
+  @apply relative overflow-hidden text-white;
   background: linear-gradient(135deg, #9333ea 0%, #6366f1 100%);
   transition: all 0.3s ease;
+  color: white !important;
 }
 
 .btn-premium:hover {
   transform: translateY(-2px);
   box-shadow: 0 20px 40px rgba(147, 51, 234, 0.3);
+  color: white !important;
 }
 
 .btn-premium::before {

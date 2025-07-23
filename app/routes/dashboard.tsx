@@ -400,6 +400,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 variant="ghost"
                 size="sm"
                 className="text-white hover:text-white hover:bg-white/10"
+                onClick={() => navigate('/help')}
               >
                 <HelpCircle className="h-5 w-5" />
               </Button>
@@ -409,6 +410,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 variant="ghost"
                 size="sm"
                 className="text-white hover:text-white hover:bg-white/10"
+                onClick={() => navigate('/settings')}
               >
                 <Settings className="h-5 w-5" />
               </Button>
@@ -431,11 +433,17 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                     {t('common.myAccount')}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-gray-700" />
-                  <DropdownMenuItem className="text-white hover:text-white hover:bg-white/10 cursor-pointer">
+                  <DropdownMenuItem 
+                    onClick={() => navigate('/profile')}
+                    className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
                     <User className="mr-2 h-4 w-4" />
                     {t('common.profile')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="text-white hover:text-white hover:bg-white/10 cursor-pointer">
+                  <DropdownMenuItem 
+                    onClick={() => navigate('/settings')}
+                    className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
                     <Settings className="mr-2 h-4 w-4" />
                     {t('common.settings')}
                   </DropdownMenuItem>
@@ -537,7 +545,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white">
                   <SelectValue placeholder={t('dashboard.selectGenre')} />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700">
+                <SelectContent>
                   <SelectItem value="fantasy">{t('genres.fantasy')}</SelectItem>
                   <SelectItem value="romance">{t('genres.romance')}</SelectItem>
                   <SelectItem value="mystery">{t('genres.mystery')}</SelectItem>

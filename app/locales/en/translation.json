@@ -376,5 +376,250 @@
       "backToDashboard": "Back to Dashboard",
       "importAnother": "Import Another File"
     }
+  },
+  "help": {
+    "title": "Help Center",
+    "subtitle": "Find answers and learn how to make the most of SonnetryAI",
+    "backToDashboard": "Back to Dashboard",
+    "searchPlaceholder": "Search for help...",
+    "noResults": "No results found",
+    "tryDifferentSearch": "Try searching with different keywords",
+    "stillNeedHelp": "Still need help?",
+    "contactSupport": "Our support team is here to help you with any questions or issues.",
+    "contactUs": "Contact Support",
+    "categories": {
+      "gettingStarted": {
+        "title": "Getting Started",
+        "description": "Learn the basics of SonnetryAI and start writing"
+      },
+      "smartImport": {
+        "title": "Smart Import",
+        "description": "Import and analyze your existing manuscripts"
+      },
+      "ghostText": {
+        "title": "Ghost Text",
+        "description": "AI-powered writing suggestions and auto-completion"
+      },
+      "aiChat": {
+        "title": "AI Chat Assistant",
+        "description": "Get help with brainstorming and research"
+      },
+      "authorship": {
+        "title": "Authorship Ledger",
+        "description": "Track AI-assisted content and protect your copyright"
+      },
+      "shortcuts": {
+        "title": "Keyboard Shortcuts",
+        "description": "Speed up your workflow with keyboard shortcuts"
+      },
+      "billing": {
+        "title": "Billing & Subscription",
+        "description": "Manage your subscription and payment methods"
+      }
+    },
+    "articles": {
+      "createAccount": {
+        "title": "How to create an account",
+        "content": "Creating an account is easy! Click 'Sign Up' on the homepage, enter your email and password, and you're ready to start writing. You can also sign up with your Google account for faster access."
+      },
+      "firstProject": {
+        "title": "Creating your first project",
+        "content": "To create a new project, click the 'New Project' button on your dashboard. Give it a title, select a genre, and optionally set a target word count. You can also import an existing manuscript using Smart Import."
+      },
+      "navigation": {
+        "title": "Navigating the interface",
+        "content": "SonnetryAI features a clean, writer-focused interface. The dashboard shows all your projects, the editor provides a distraction-free writing environment, and the AI assistant is always available on the right side."
+      },
+      "howImportWorks": {
+        "title": "How Smart Import works",
+        "content": "Smart Import uses AI to analyze your manuscript and automatically extract characters, locations, timeline, and writing style. Just drag and drop your file, and our AI will organize everything in about 5 minutes."
+      },
+      "supportedFormats": {
+        "title": "Supported file formats",
+        "content": "We currently support .docx (Word), .txt (plain text), and .md (Markdown) files up to 10MB. Make sure your manuscript has clear chapter divisions for the best analysis results."
+      },
+      "importTroubleshooting": {
+        "title": "Import troubleshooting",
+        "content": "If your import fails, check that your file is under 10MB and in a supported format. For best results, ensure chapters are clearly marked with headings or chapter numbers."
+      },
+      "usingGhostText": {
+        "title": "Using Ghost Text suggestions",
+        "content": "As you write, Ghost Text will suggest the next words or sentences in gray text. Press Tab to accept a suggestion, or just keep typing to ignore it. The AI learns your writing style over time."
+      },
+      "ghostTextSettings": {
+        "title": "Customizing Ghost Text",
+        "content": "You can adjust Ghost Text sensitivity and suggestion length in your settings. Choose between conservative suggestions that closely match your style, or more creative suggestions for inspiration."
+      },
+      "ghostTextTips": {
+        "title": "Ghost Text best practices",
+        "content": "Ghost Text works best when you've written at least a few paragraphs. It considers your character names, writing style, and story context to provide relevant suggestions."
+      },
+      "chatBasics": {
+        "title": "Using the AI Chat Assistant",
+        "content": "The AI Chat is available on the right side of your editor. Ask questions about your story, request help with plot development, or get suggestions for character names and descriptions."
+      },
+      "brainstorming": {
+        "title": "Brainstorming with AI",
+        "content": "Use the AI Chat for brainstorming by asking 'What if' questions, requesting plot twists, or exploring character motivations. The AI understands your story context and provides relevant suggestions."
+      },
+      "researchHelp": {
+        "title": "Research assistance",
+        "content": "Ask the AI Chat for help with research, from historical facts to technical details. It can help you maintain accuracy while keeping your creative flow."
+      },
+      "understandingAuthorship": {
+        "title": "Understanding the Authorship Ledger",
+        "content": "The Authorship Ledger tracks which parts of your text were written by you and which were suggested by AI. This helps protect your copyright and provides transparency about AI assistance."
+      },
+      "authorshipReport": {
+        "title": "Generating authorship reports",
+        "content": "You can generate detailed authorship reports for your projects showing the percentage of human vs. AI-generated content. This is useful for publishers and copyright documentation."
+      },
+      "copyrightProtection": {
+        "title": "Copyright and ownership",
+        "content": "You retain full copyright of all your writing in SonnetryAI. The Authorship Ledger ensures transparency about AI contributions while confirming your ownership of the creative work."
+      },
+      "keyboardShortcuts": {
+        "title": "Essential keyboard shortcuts",
+        "content": "Tab: Accept Ghost Text suggestion\nCtrl/Cmd + S: Save\nCtrl/Cmd + Z: Undo\nCtrl/Cmd + Shift + Z: Redo\nCtrl/Cmd + F: Find\nCtrl/Cmd + H: Find and Replace"
+      },
+      "editorCommands": {
+        "title": "Editor commands and features",
+        "content": "Use / to access quick commands like /chapter for new chapters, /character to insert character cards, or /note for inline notes. The editor also supports Markdown formatting."
+      },
+      "subscriptionPlans": {
+        "title": "Understanding subscription plans",
+        "content": "Free plan includes 3 projects and basic AI features. Pro plan ($10/month) offers unlimited projects, advanced AI features, and priority support. You can upgrade or downgrade anytime."
+      },
+      "paymentMethods": {
+        "title": "Payment methods and billing",
+        "content": "We accept all major credit cards and process payments securely through Lemon Squeezy. Your billing cycle starts on the day you upgrade to Pro."
+      },
+      "cancelSubscription": {
+        "title": "Canceling your subscription",
+        "content": "You can cancel your Pro subscription anytime from the Settings page. You'll continue to have Pro access until the end of your current billing period, then revert to the Free plan."
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Customize your SonnetryAI experience",
+    "backToDashboard": "Back to Dashboard",
+    "saveChanges": "Save Changes",
+    "saving": "Saving...",
+    "tabs": {
+      "editor": "Editor",
+      "ai": "AI Settings",
+      "notifications": "Notifications",
+      "account": "Account",
+      "billing": "Billing"
+    },
+    "editor": {
+      "title": "Editor Settings",
+      "description": "Customize your writing environment",
+      "fontSize": "Font Size",
+      "fontSizeDesc": "Choose a comfortable reading size",
+      "fontFamily": "Font Family",
+      "fontFamilyDesc": "Select your preferred font style",
+      "autoSave": "Auto-save",
+      "autoSaveDesc": "Automatically save your work as you type",
+      "autoSaveInterval": "Auto-save Interval",
+      "autoSaveIntervalDesc": "How often to save your work",
+      "seconds": "{{count}} second",
+      "seconds_plural": "{{count}} seconds",
+      "showWordCount": "Show Word Count",
+      "showWordCountDesc": "Display real-time word count at the bottom of the editor"
+    },
+    "ai": {
+      "title": "AI Settings",
+      "description": "Configure how the AI assistant behaves",
+      "ghostText": "Enable Ghost Text",
+      "ghostTextDesc": "AI-powered real-time writing suggestions",
+      "sensitivity": "Suggestion Sensitivity",
+      "sensitivityDesc": "How creative AI suggestions should be",
+      "conservative": "Conservative",
+      "balanced": "Balanced",
+      "creative": "Creative",
+      "suggestionLength": "Suggestion Length",
+      "suggestionLengthDesc": "How much text to suggest at once",
+      "short": "Short",
+      "medium": "Medium",
+      "long": "Long",
+      "chat": "Enable AI Chat",
+      "chatDesc": "AI chat assistant for brainstorming and research"
+    },
+    "notifications": {
+      "title": "Notification Settings",
+      "description": "Manage how you receive notifications",
+      "email": "Email Notifications",
+      "emailDesc": "Receive important updates and notifications via email",
+      "desktop": "Desktop Notifications",
+      "desktopDesc": "Enable browser push notifications",
+      "weeklyDigest": "Weekly Digest",
+      "weeklyDigestDesc": "Get weekly writing stats and insights",
+      "projectReminders": "Project Reminders",
+      "projectRemindersDesc": "Remind you about projects you haven't updated in a while"
+    },
+    "account": {
+      "title": "Account Settings",
+      "description": "Manage your profile and account details",
+      "displayName": "Display Name",
+      "email": "Email",
+      "emailNote": "Email cannot be changed for security reasons",
+      "language": "Language",
+      "timezone": "Timezone",
+      "dangerZone": "Danger Zone",
+      "deleteAccount": "Delete Account"
+    },
+    "billing": {
+      "title": "Billing Settings",
+      "description": "Manage your subscription and billing information",
+      "currentPlan": "Current Plan",
+      "proPlan": "Pro Plan",
+      "nextBilling": "Next billing date",
+      "changePlan": "Change Plan",
+      "cancelSubscription": "Cancel Subscription",
+      "paymentMethod": "Payment Method",
+      "expires": "Expires",
+      "update": "Update",
+      "history": "Billing History",
+      "monthlySubscription": "Monthly subscription",
+      "download": "Download"
+    }
+  },
+  "profile": {
+    "backToDashboard": "Back to Dashboard",
+    "displayName": "Display Name",
+    "bio": "Bio",
+    "memberSince": "Member since {{date}}",
+    "proPlan": "Pro Plan",
+    "editProfile": "Edit Profile",
+    "saveChanges": "Save Changes",
+    "writingStats": "Writing Statistics",
+    "achievements": "Achievements",
+    "exportData": "Export Your Data",
+    "exportDataDesc": "Download your projects, statistics, and authorship data",
+    "exportProjects": "Export All Projects",
+    "exportAuthorship": "Download Authorship Report",
+    "exportStats": "Export Writing Statistics",
+    "stats": {
+      "totalWords": "Total Words",
+      "dailyAverage": "Daily Average",
+      "writingStreak": "Writing Streak",
+      "projects": "Projects"
+    },
+    "badges": {
+      "novelist": "Novelist",
+      "novelistDesc": "Wrote 50,000 words",
+      "speedWriter": "Speed Writer",
+      "speedWriterDesc": "5,000 words in one day",
+      "onFire": "On Fire",
+      "onFireDesc": "7-day writing streak",
+      "earlyAdopter": "Early Adopter",
+      "earlyAdopterDesc": "First users of SonnetryAI",
+      "prolific": "Prolific Writer",
+      "prolificDesc": "Completed 10 projects",
+      "goalCrusher": "Goal Crusher",
+      "goalCrusherDesc": "Met monthly goal 3 times"
+    }
   }
 }
