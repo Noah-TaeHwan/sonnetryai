@@ -19,17 +19,21 @@ interface Tab {
 interface CenterPanelProps {
   tabs: Tab[];
   activeTabId: string;
+  projectId: string;
   onTabChange: (tabId: string) => void;
   onTabClose: (tabId: string) => void;
   onContentChange: (tabId: string, content: string) => void;
+  onSaveStatusChange?: (tabId: string, status: 'saved' | 'saving' | 'error' | 'offline') => void;
 }
 
 export function CenterPanel({
   tabs,
   activeTabId,
+  projectId,
   onTabChange,
   onTabClose,
-  onContentChange
+  onContentChange,
+  onSaveStatusChange
 }: CenterPanelProps) {
   const { t } = useTranslation();
   const [ghostTextEnabled, setGhostTextEnabled] = useState(true);
@@ -77,7 +81,10 @@ export function CenterPanel({
               <ImprovedGhostText
                 value={activeTab.content}
                 onChange={(newContent) => onContentChange(activeTab.id, newContent)}
+                documentId={activeTab.chapterId}
+                projectId={projectId}
                 ghostTextEnabled={ghostTextEnabled}
+                onSaveStatusChange={(status) => onSaveStatusChange?.(activeTab.id, status)}
               />
             </div>
           ) : (

@@ -1,0 +1,272 @@
+/* Authorship Ledger Visual Indicators */
+
+/* Base authorship styles */
+.authorship-tracker {
+  position: relative;
+}
+
+/* Human-authored text (default - no special styling) */
+.authorship-human {
+  /* No special styling for human text */
+}
+
+/* AI-assisted text (Ghost Text acceptance) */
+.authorship-ai_assisted {
+  position: relative;
+  border-bottom: 1px dotted rgba(139, 92, 246, 0.6);
+  border-bottom-style: dotted;
+  border-bottom-width: 1px;
+}
+
+.authorship-ai_assisted:hover {
+  border-bottom-color: rgba(139, 92, 246, 0.8);
+}
+
+/* AI-generated text (from AI chat) */
+.authorship-ai_generated {
+  position: relative;
+  border-left: 3px solid #8b5cf6;
+  padding-left: 8px;
+  margin-left: -8px;
+  background-color: rgba(139, 92, 246, 0.05);
+}
+
+.authorship-ai_generated:hover {
+  background-color: rgba(139, 92, 246, 0.1);
+}
+
+/* Authorship tooltips */
+.authorship-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  margin-bottom: 5px;
+}
+
+.authorship-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(0, 0, 0, 0.9);
+}
+
+/* Show tooltip on hover */
+[data-author]:hover .authorship-tooltip {
+  opacity: 1;
+}
+
+/* Focus mode - hide authorship indicators */
+.focus-mode .authorship-ai_assisted,
+.focus-mode .authorship-ai_generated {
+  border: none !important;
+  background: transparent !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
+.focus-mode .authorship-tooltip {
+  display: none !important;
+}
+
+/* Authorship disabled state */
+.authorship-disabled .authorship-ai_assisted,
+.authorship-disabled .authorship-ai_generated {
+  border: none !important;
+  background: transparent !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
+.authorship-disabled .authorship-tooltip {
+  display: none !important;
+}
+
+/* High contrast mode for better visibility */
+.authorship-high-contrast .authorship-ai_assisted {
+  border-bottom: 2px dotted #8b5cf6;
+  background-color: rgba(139, 92, 246, 0.1);
+}
+
+.authorship-high-contrast .authorship-ai_generated {
+  border-left-width: 4px;
+  background-color: rgba(139, 92, 246, 0.15);
+}
+
+/* Print styles - remove authorship indicators */
+@media print {
+  .authorship-ai_assisted,
+  .authorship-ai_generated {
+    border: none !important;
+    background: transparent !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+  
+  .authorship-tooltip {
+    display: none !important;
+  }
+}
+
+/* Accessibility - respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .authorship-tooltip {
+    transition: none;
+  }
+}
+
+/* Dark theme adjustments */
+.dark .authorship-ai_assisted {
+  border-bottom-color: rgba(139, 92, 246, 0.7);
+}
+
+.dark .authorship-ai_generated {
+  border-left-color: #a78bfa;
+  background-color: rgba(139, 92, 246, 0.08);
+}
+
+.dark .authorship-tooltip {
+  background: rgba(255, 255, 255, 0.95);
+  color: #1f2937;
+}
+
+.dark .authorship-tooltip::after {
+  border-top-color: rgba(255, 255, 255, 0.95);
+}
+
+/* Confidence score indicators */
+[data-confidence] {
+  position: relative;
+}
+
+[data-confidence]::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+/* High confidence (80-100%) */
+[data-confidence^="0.8"]::before,
+[data-confidence^="0.9"]::before,
+[data-confidence="1"]::before {
+  background-color: #10b981; /* green */
+}
+
+/* Medium confidence (60-79%) */
+[data-confidence^="0.6"]::before,
+[data-confidence^="0.7"]::before {
+  background-color: #f59e0b; /* yellow */
+}
+
+/* Low confidence (0-59%) */
+[data-confidence^="0.0"]::before,
+[data-confidence^="0.1"]::before,
+[data-confidence^="0.2"]::before,
+[data-confidence^="0.3"]::before,
+[data-confidence^="0.4"]::before,
+[data-confidence^="0.5"]::before {
+  background-color: #ef4444; /* red */
+}
+
+/* Animation for newly added segments */
+@keyframes authorship-highlight {
+  0% {
+    background-color: rgba(139, 92, 246, 0.3);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.authorship-new {
+  animation: authorship-highlight 2s ease-out;
+}
+
+/* Selection styles for authorship segments */
+.authorship-ai_assisted::selection,
+.authorship-ai_generated::selection {
+  background-color: rgba(139, 92, 246, 0.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .authorship-ai_generated {
+    border-left-width: 2px;
+    padding-left: 6px;
+    margin-left: -6px;
+  }
+  
+  .authorship-tooltip {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+}
+
+/* Authorship statistics overlay */
+.authorship-stats-overlay {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  z-index: 1001;
+  min-width: 200px;
+}
+
+.authorship-stats-overlay h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.authorship-stats-item {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+
+.authorship-stats-bar {
+  height: 4px;
+  background: #374151;
+  border-radius: 2px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.authorship-stats-bar-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.authorship-stats-bar-human {
+  background: #6b7280;
+}
+
+.authorship-stats-bar-assisted {
+  background: #8b5cf6;
+}
+
+.authorship-stats-bar-generated {
+  background: #a78bfa;
+}

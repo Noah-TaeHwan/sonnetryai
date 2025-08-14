@@ -58,7 +58,7 @@ export function SimpleGhostText({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [suggestion, setSuggestion] = useState("");
   const [showSuggestion, setShowSuggestion] = useState(false);
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Generate suggestions
   useEffect(() => {

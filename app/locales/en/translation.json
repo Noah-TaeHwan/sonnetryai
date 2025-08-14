@@ -2,9 +2,14 @@
   "common": {
     "login": "Login",
     "signup": "Sign Up",
-    "features": "Features",
+    "features": "Features", 
     "pricing": "Pricing",
     "about": "About",
+    "language": "Language",
+    "korean": "한국어", 
+    "english": "English",
+    "toggleLanguage": "Toggle Language",
+    "languageChanged": "Language changed to",
     "email": "Email",
     "password": "Password",
     "passwordConfirm": "Confirm Password",
@@ -43,8 +48,12 @@
     "words": "words",
     "daysAgo": "{{count}} day ago",
     "daysAgo_plural": "{{count}} days ago",
-    "hoursAgo": "{{count}} hour ago",
+    "hoursAgo": "{{count}} hour ago", 
     "hoursAgo_plural": "{{count}} hours ago",
+    "minutesAgo": "{{count}} minute ago",
+    "minutesAgo_plural": "{{count}} minutes ago",
+    "secondsAgo": "{{count}} second ago",
+    "secondsAgo_plural": "{{count}} seconds ago",
     "justNow": "Just now",
     "edit": "Edit",
     "duplicate": "Duplicate",
@@ -59,7 +68,21 @@
     "optional": "Optional",
     "saving": "Saving",
     "saved": "Saved",
-    "toExit": "to exit"
+    "savedJustNow": "Saved just now",
+    "savedMinutesAgo": "Saved {{minutes}}m ago",
+    "savedOffline": "Saved offline",
+    "saveError": "Save error",
+    "toExit": "to exit",
+    "hours": "h",
+    "minutes": "m",
+    "continue": "Continue",
+    "ok": "OK",
+    "notifications": {
+      "success": "Success",
+      "error": "Error", 
+      "warning": "Warning",
+      "info": "Information"
+    }
   },
   "landing": {
     "title": "Where Your Manuscript Meets AI Magic",
@@ -153,6 +176,7 @@
         "expressions": "{{count}} unique expressions saved"
       },
       "exampleSentence": "Example sentence:",
+      "exampleSentenceContent": "\"Her gaze was <highlight>like a starlit night sky</highlight>, deep and mysterious.\"",
       "aiLearned": "AI has learned your metaphor patterns",
       "viewDetailedAnalysis": "View Detailed Analysis",
       "signupToSeeMore": "Sign up to see more detailed analysis",
@@ -533,6 +557,15 @@
     "backToDashboard": "Back to Dashboard",
     "saveChanges": "Save Changes",
     "saving": "Saving...",
+    "saved": "Settings saved successfully!",
+    "saveError": "An error occurred while saving settings.",
+    "saveButtons": {
+      "editor": "Save Editor Settings",
+      "ai": "Save AI Settings",
+      "notifications": "Save Notification Settings",
+      "account": "Save Account Settings"
+    },
+    "changesDetected": "💡 Changes detected. Click the button to save.",
     "tabs": {
       "editor": "Editor",
       "ai": "AI Settings",
@@ -649,12 +682,235 @@
       "goalCrusherDesc": "Met monthly goal 3 times"
     }
   },
+  "cookies": {
+    "banner": {
+      "message": "We use cookies to enhance your experience and analyze usage. By continuing, you agree to our cookie policy.",
+      "learnMore": "Learn more",
+      "acceptAll": "Accept All",
+      "acceptNecessary": "Accept Necessary Only"
+    },
+    "preferences": {
+      "title": "Cookie Preferences",
+      "description": "Choose which cookies you want to allow. You can change these settings at any time.",
+      "save": "Save Preferences"
+    },
+    "types": {
+      "necessary": {
+        "title": "Necessary Cookies",
+        "description": "Essential for the website to function properly. Cannot be disabled."
+      },
+      "analytics": {
+        "title": "Analytics Cookies",
+        "description": "Help us understand how you use our website to improve your experience."
+      },
+      "marketing": {
+        "title": "Marketing Cookies",
+        "description": "Used to show you relevant advertisements and measure their effectiveness."
+      },
+      "preferences": {
+        "title": "Preference Cookies",
+        "description": "Remember your settings and preferences for a personalized experience."
+      }
+    },
+    "required": "Required"
+  },
+  "privacy": {
+    "settings": {
+      "title": "Privacy Settings",
+      "description": "Manage your privacy preferences and data rights."
+    },
+    "cookies": {
+      "title": "Cookie Preferences"
+    },
+    "dataRights": {
+      "title": "Your Data Rights"
+    },
+    "dataExport": {
+      "title": "Export Your Data",
+      "description": "Download a copy of all your personal data.",
+      "request": "Request Export",
+      "requested": "Export Requested"
+    },
+    "deletion": {
+      "title": "Delete Your Account",
+      "description": "Permanently delete your account and all associated data.",
+      "request": "Request Deletion",
+      "requested": "Deletion Requested",
+      "confirmMessage": "Are you sure you want to delete your account? This action cannot be undone and will be processed after 30 days."
+    }
+  },
+  "backup": {
+    "create": {
+      "title": "Create Backup",
+      "description": "Create a secure backup of your data for safe keeping.",
+      "button": "Create Backup"
+    },
+    "config": {
+      "dataTypes": "Data Types",
+      "options": "Options",
+      "projects": "Projects",
+      "documents": "Documents",
+      "characters": "Characters",
+      "locations": "Locations",
+      "chatSessions": "Chat Sessions",
+      "authorshipData": "Authorship Data",
+      "userSettings": "User Settings",
+      "format": "Format",
+      "compression": "Enable Compression"
+    },
+    "existing": {
+      "title": "My Backups",
+      "empty": "No backups found. Create your first backup to get started."
+    },
+    "item": {
+      "title": "Backup from {{date}}",
+      "created": "Created at {{time}}",
+      "expires": "Expires {{date}}"
+    },
+    "status": {
+      "creating": "Creating",
+      "completed": "Completed",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "creating": "Creating backup...",
+    "download": "Download",
+    "confirmDelete": "Are you sure you want to delete this backup?"
+  },
+  "subscription": {
+    "title": "Subscription Management",
+    "description": "Upgrade to SonnetryAI Pro to unlock all features",
+    "month": "month",
+    "subscribe": "Subscribe",
+    "processing": "Processing...",
+    "currentPlan": "Current Plan",
+    "manage": "Manage Subscription",
+    "cancel": "Cancel Subscription",
+    "confirmCancel": "Are you sure you want to cancel your subscription? You'll continue to have Pro features until the end of your current billing period.",
+    "status": {
+      "title": "Subscription Status",
+      "noSubscription": "No active subscription",
+      "active": "Active",
+      "cancelled": "Cancelled",
+      "pastDue": "Past Due",
+      "unpaid": "Unpaid",
+      "inactive": "Inactive",
+      "plan": "Plan",
+      "price": "Price",
+      "renewsOn": "Renews on",
+      "endsOn": "Ends on",
+      "cancelledNotice": "Your subscription has been cancelled. You'll continue to have Pro features until the end of your current billing period."
+    },
+    "freePlan": {
+      "title": "Free Plan",
+      "description": "Use SonnetryAI's basic features for free",
+      "ghostText": "Ghost Text",
+      "ghostTextLimit": "50 requests per day",
+      "aiChat": "AI Chat",
+      "aiChatLimit": "10 requests per day",
+      "smartImport": "Smart Import",
+      "smartImportLimit": "1 request per day"
+    },
+    "success": {
+      "title": "Subscription Complete!",
+      "description": "Welcome to SonnetryAI Pro",
+      "verifying": "Verifying Payment",
+      "verifyingDescription": "We're verifying your payment information. Please wait a moment.",
+      "errorTitle": "Payment Verification Error",
+      "noPaymentInfo": "No payment information found",
+      "verificationFailed": "Failed to verify subscription",
+      "verificationError": "An error occurred while verifying your subscription",
+      "errorHelp": "If the problem persists, please contact our support team",
+      "retry": "Try Again",
+      "viewSubscription": "View Subscription",
+      "benefits": {
+        "title": "You now have access to:",
+        "unlimitedGhostText": "Unlimited Ghost Text suggestions",
+        "unlimitedAIChat": "Unlimited AI Chat",
+        "unlimitedSmartImport": "Unlimited Smart Import",
+        "advancedAnalytics": "Advanced writing analytics",
+        "prioritySupport": "Priority customer support"
+      },
+      "nextSteps": {
+        "title": "Next Steps",
+        "step1": "Go to your dashboard to create a new project or import an existing manuscript",
+        "step2": "Use Ghost Text and AI Chat in the AI-enhanced writing environment",
+        "step3": "Track your writing patterns and productivity with advanced analytics tools"
+      },
+      "startWriting": "Start Writing",
+      "support": "Need help? Contact us anytime:"
+    },
+    "errors": {
+      "loadFailed": "Failed to load subscription information",
+      "checkoutFailed": "Failed to create checkout session",
+      "cancelFailed": "Failed to cancel subscription"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "q1": {
+        "question": "Can I cancel my subscription anytime?",
+        "answer": "Yes, you can cancel your subscription at any time. You'll continue to have Pro features until the end of your current billing period, then automatically switch to the free plan."
+      },
+      "q2": {
+        "question": "How is payment processed?",
+        "answer": "All payments are processed securely through Lemon Squeezy. We support major credit cards and PayPal, and your payment information is encrypted and protected."
+      },
+      "q3": {
+        "question": "What are the limitations of the free plan?",
+        "answer": "The free plan is limited to 50 Ghost Text requests, 10 AI Chat requests, and 1 Smart Import request per day. The Pro plan offers unlimited access to all features."
+      },
+      "q4": {
+        "question": "What is your refund policy?",
+        "answer": "If you cancel within 7 days of subscribing, we'll provide a full refund. After that, you can use the service until the end of your current billing period."
+      }
+    }
+  },
+  "backup": {
+    "create": {
+      "title": "Create Backup",
+      "description": "Create a secure backup of your data for safekeeping.",
+      "button": "Create Backup"
+    },
+    "config": {
+      "dataTypes": "Data Types",
+      "options": "Options",
+      "projects": "Projects",
+      "documents": "Documents",
+      "characters": "Characters",
+      "locations": "Locations",
+      "chatSessions": "Chat Sessions",
+      "authorshipData": "Authorship Data",
+      "userSettings": "User Settings",
+      "format": "Format",
+      "compression": "Enable Compression"
+    },
+    "existing": {
+      "title": "Your Backups",
+      "empty": "No backups found. Create your first backup to get started."
+    },
+    "item": {
+      "title": "Backup from {{date}}",
+      "created": "Created at {{time}}",
+      "expires": "Expires {{date}}"
+    },
+    "status": {
+      "creating": "Creating",
+      "completed": "Completed",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "creating": "Creating backup...",
+    "download": "Download",
+    "confirmDelete": "Are you sure you want to delete this backup?"
+  },
   "editor": {
     "project": "Project",
     "writing": "Writing",
     "story": "Story",
     "aiAssistant": "AI Assistant",
     "aiChatTitle": "AI Chat",
+    "aiChatDisabled": "AI Chat Disabled",
+    "aiChatDisabledDesc": "AI Chat is currently disabled. You can enable it in settings to get writing assistance.",
     "unsaved": "Unsaved",
     "startWriting": "Start writing here...",
     "line": "Line",
@@ -668,8 +924,13 @@
     "quickActions": {
       "continue": "Continue",
       "improve": "Improve",
+      "improveSelected": "Improve Selected",
       "brainstorm": "Brainstorm"
     },
+    "selectTextToImprove": "Select text to improve",
+    "generatingContinuation": "Generating continuation...",
+    "improvingText": "Improving text...",
+    "generatingIdeas": "Generating ideas...",
     "aiChat": {
       "newConversation": "New Conversation",
       "clearConversation": "Clear Conversation",
@@ -682,12 +943,12 @@
     "aiChatHelp": "How can I help you?",
     "modes": {
       "normal": "Normal Mode",
-      "aiAssisted": "AI-Assisted Mode",
+      "aiAssisted": "AI-Assisted Mode", 
       "focus": "Focus Mode",
       "description": {
-        "normal": "Basic editor features only",
-        "aiAssisted": "AI helps with your writing",
-        "focus": "Distraction-free writing"
+        "normal": "Use only basic editor features. Focus purely on your own creative writing without AI assistance.",
+        "aiAssisted": "AI helps with your writing in real-time. Get Ghost Text suggestions and contextual recommendations.",
+        "focus": "Remove all distractions and focus solely on writing in a clean, minimal environment."
       }
     },
     "explorer": {
@@ -712,6 +973,49 @@
       "chapterTitlePlaceholder": "Enter chapter title",
       "selectPart": "Part"
     },
+    "noChapterOpen": "No chapter open. Select a chapter from the explorer to start writing"
+  },
+  "authorship": {
+    "human": "Human-authored",
+    "aiAssisted": "AI-assisted",
+    "aiGenerated": "AI-generated",
+    "unknown": "Unknown",
+    "model": "Model",
+    "highConfidence": "High confidence",
+    "mediumConfidence": "Medium confidence", 
+    "lowConfidence": "Low confidence",
+    "justNow": "Just now",
+    "minutesAgo": "{{count}} minute ago",
+    "minutesAgo_plural": "{{count}} minutes ago",
+    "hoursAgo": "{{count}} hour ago",
+    "hoursAgo_plural": "{{count}} hours ago",
+    "daysAgo": "{{count}} day ago",
+    "daysAgo_plural": "{{count}} days ago",
+    "toggleDisplay": "Toggle authorship display",
+    "showAuthorship": "Show authorship indicators",
+    "hideAuthorship": "Hide authorship indicators",
+    "authorshipReport": "Authorship Report",
+    "generateReport": "Generate Report",
+    "exportReport": "Export Report",
+    "statistics": {
+      "title": "Authorship Statistics",
+      "humanPercentage": "Human-authored",
+      "aiAssistedPercentage": "AI-assisted", 
+      "aiGeneratedPercentage": "AI-generated",
+      "totalWords": "Total words",
+      "totalCharacters": "Total characters"
+    },
+    "report": {
+      "title": "Authorship Report for {{documentTitle}}",
+      "generatedOn": "Generated on {{date}}",
+      "summary": "Summary",
+      "breakdown": "Detailed Breakdown",
+      "timeline": "Timeline Analysis",
+      "legal": "Legal Information",
+      "disclaimer": "This report provides transparency about AI assistance in the creation of this document. All creative content remains the intellectual property of the author."
+    }
+  },
+  "editor": {
     "noChapterOpen": "No chapter open. Select a chapter from the explorer.",
     "ghostTextSettings": "Ghost Text Settings",
     "stats": {
@@ -719,6 +1023,304 @@
       "totalWords": "Total Words",
       "averageSpeed": "Average Speed",
       "wordsPerMinute": "{{count}} words/min"
+    },
+    "startSession": "Start Session",
+    "endSession": "End Session",
+    "sessions": "sessions",
+    "targetMet": "Target met!",
+    "best": "Best",
+    "averageWPM": "Average WPM",
+    "activeCharacters": "Active characters",
+    "activeLocation": "Active location",
+    "addCharacter": "Add Character",
+    "addLocation": "Add Location",
+    "noCharacters": "No characters defined yet",
+    "noLocations": "No locations defined yet",
+    "roles": {
+      "protagonist": "Protagonist",
+      "antagonist": "Antagonist", 
+      "supporting": "Supporting",
+      "minor": "Minor"
+    },
+    "mentions": "mentions",
+    "never": "Never",
+    "minutesAgo": "{{count}}m ago",
+    "minutesAgo_plural": "{{count}}m ago"
+  },
+  "focus": {
+    "active": "Focus Mode Active",
+    "onBreak": "On Break",
+    "elapsedTime": "Elapsed Time",
+    "wordsWritten": "Words Written",
+    "wpm": "WPM",
+    "takeBreak": "Take Break",
+    "resumeWork": "Resume Work",
+    "escToExit": "Press ESC to exit focus mode",
+    "takeBreakTitle": "Take a Break",
+    "takeBreakDescription": "Taking regular breaks helps maintain focus and productivity.",
+    "shortBreak": "Short Break",
+    "longBreak": "Long Break",
+    "customBreak": "Custom Break",
+    "sessionComplete": "Focus Session Complete",
+    "wellDone": "Well done! Here's your session summary:",
+    "totalTime": "Total Time",
+    "averageWPM": "Average WPM",
+    "breaks": "Breaks",
+    "distractions": "Distractions",
+    "sessions": "sessions",
+    "viewStats": "View Stats",
+    "productivity": {
+      "label": "Productivity",
+      "level": "Productivity Level",
+      "excellent": "Excellent",
+      "good": "Good",
+      "fair": "Fair",
+      "needsImprovement": "Needs Improvement"
+    },
+    "insights": {
+      "title": "Insights",
+      "highWPM": "Great typing speed! You maintained excellent momentum.",
+      "lowWPM": "Consider taking breaks to maintain focus and speed.",
+      "noDistractions": "Perfect focus! No distractions recorded.",
+      "manyDistractions": "Try minimizing distractions for better focus.",
+      "noBreaks": "Consider taking short breaks during long sessions.",
+      "goodBreaks": "Good break timing helped maintain productivity.",
+      "longSession": "Impressive dedication with this extended session!",
+      "keepItUp": "Keep up the great work!"
+    },
+    "stats": {
+      "title": "Focus Statistics",
+      "projectStats": "Project Focus Stats",
+      "overallStats": "Overall Focus Stats",
+      "totalTime": "Total Focus Time",
+      "totalWords": "Total Words",
+      "totalSessions": "Total Sessions",
+      "avgProductivity": "Avg Productivity",
+      "recent": "Recent",
+      "trends": "Trends",
+      "achievements": "Achievements",
+      "recentSessions": "Recent Sessions",
+      "noSessions": "No focus sessions yet. Start your first session!",
+      "dailyTrends": "Daily Trends",
+      "chartPlaceholder": "Focus trends chart coming soon",
+      "chartDescription": "Track your daily focus patterns and productivity over time.",
+      "thisWeek": "This Week",
+      "avgSession": "Average Session",
+      "typical": "Typical length",
+      "bestSession": "Best Session",
+      "best": "Best"
+    },
+    "achievements": {
+      "totalTime": "Time Master",
+      "wordCount": "Word Warrior",
+      "consistency": "Consistency King"
+    }
+  },
+  "ai": {
+    "quality": {
+      "title": "AI Response Quality Settings",
+      "responseLength": "Response Length",
+      "creativityLevel": "Creativity Level",
+      "genreSpecialization": "Genre Specialization",
+      "userPreferences": "User Preferences",
+      "formalityLevel": "Tone",
+      "includeExamples": "Include specific examples",
+      "includeExplanations": "Explain reasoning",
+      "preferActionableAdvice": "Prefer actionable advice",
+      "selectGenre": "Select a genre",
+      "length": {
+        "brief": "Brief",
+        "briefDesc": "100-200 characters, concise key points",
+        "detailed": "Detailed",
+        "detailedDesc": "300-600 characters, specific explanations",
+        "comprehensive": "Comprehensive",
+        "comprehensiveDesc": "600+ characters, thorough analysis"
+      },
+      "creativity": {
+        "conservative": "Conservative",
+        "conservativeDesc": "Proven methods, safe advice",
+        "balanced": "Balanced",
+        "balancedDesc": "Balance of tradition and innovation",
+        "creative": "Creative",
+        "creativeDesc": "Innovative and original ideas"
+      },
+      "genre": {
+        "general": "General",
+        "fantasy": "Fantasy",
+        "romance": "Romance",
+        "mystery": "Mystery",
+        "thriller": "Thriller",
+        "scifi": "Sci-Fi",
+        "historical": "Historical Fiction",
+        "literary": "Literary Fiction",
+        "ya": "Young Adult",
+        "horror": "Horror",
+        "comedy": "Comedy",
+        "drama": "Drama"
+      },
+      "formality": {
+        "casual": "Friendly",
+        "professional": "Professional",
+        "academic": "Academic"
+      }
+    },
+    "feedback": {
+      "helpful": "This was helpful",
+      "notHelpful": "This was not helpful",
+      "thankYou": "Thank you for your feedback!",
+      "improvementSuggestion": "Improvement Suggestion",
+      "placeholder": "What could be improved? (optional)",
+      "skipFeedback": "Skip",
+      "viewSummary": "View Feedback Summary",
+      "satisfaction": "Satisfaction:",
+      "recommendations": "Recommendations:"
+    }
+  },
+  "chat": {
+    "sync": {
+      "offline": "Offline",
+      "offlineDescription": "No internet connection. Messages will be saved locally and synced when connection is restored.",
+      "connecting": "Connecting",
+      "connectingDescription": "Establishing real-time connection...",
+      "connected": "Connected",
+      "connectedDescription": "Real-time synchronization active",
+      "neverSynced": "Never synced",
+      "justNow": "Just now",
+      "minutesAgo": "{{count}} minute ago",
+      "minutesAgo_plural": "{{count}} minutes ago",
+      "hoursAgo": "{{count}} hour ago",
+      "hoursAgo_plural": "{{count}} hours ago",
+      "connectionDetails": "Connection Details",
+      "status": "Status",
+      "activeUsers": "Active Users",
+      "quality": "Quality",
+      "lastSync": "Last Sync",
+      "currentlyTyping": "Currently Typing",
+      "usersTyping": "{{count}} user typing",
+      "usersTyping_plural": "{{count}} users typing",
+      "someoneTyping": "Someone is typing...",
+      "multipleTyping": "{{count}} people are typing...",
+      "offlineMessages": "Offline Messages",
+      "offlineMessagesCount": "{{count}} message pending sync",
+      "offlineMessagesCount_plural": "{{count}} messages pending sync",
+      "syncNow": "Sync Now",
+      "clear": "Clear",
+      "conflicts": "Conflicts",
+      "conflictsResolved": "{{count}} conflict resolved",
+      "conflictsResolved_plural": "{{count}} conflicts resolved",
+      "syncing": "Syncing",
+      "syncingMessages": "Synchronizing offline messages..."
+    }
+  },
+  "accessibility": {
+    "settings": {
+      "title": "Accessibility Settings",
+      "description": "Adjust display and keyboard navigation options."
+    },
+    "visual": {
+      "title": "Visual Settings",
+      "description": "Adjust display and contrast settings."
+    },
+    "highContrast": {
+      "label": "High Contrast Mode",
+      "description": "Increase contrast between text and background for better readability."
+    },
+    "fontSize": {
+      "label": "Font Size",
+      "description": "Adjust the font size for the entire interface.",
+      "small": "Small (14px)",
+      "medium": "Medium (16px)",
+      "large": "Large (18px)",
+      "extraLarge": "Extra Large (20px)"
+    },
+    "reducedMotion": {
+      "label": "Reduce Motion",
+      "description": "Minimize screen transitions and animation effects."
+    },
+    "screenReader": {
+      "title": "Screen Reader Settings",
+      "description": "Enable additional features for screen reader users."
+    },
+    "screenReaderMode": {
+      "label": "Screen Reader Mode",
+      "description": "Provide an interface optimized for screen reader use."
+    },
+    "shortcuts": {
+      "title": "Keyboard Shortcuts",
+      "description": "Main keyboard shortcuts for key functions."
+    },
+    "inputFocused": "Input field is now focused.",
+    "chatCleared": "Chat has been cleared.",
+    "streamingCancelled": "Response generation has been cancelled.",
+    "settingsOpened": "Accessibility settings have been opened.",
+    "userMessage": "User message",
+    "aiMessage": "AI response",
+    "newAiResponse": "AI has sent a new response.",
+    "messageContent": {
+      "user": "User message content",
+      "ai": "AI response content"
+    },
+    "messageMetadata": "Message metadata",
+    "tokensUsed": "Number of tokens used",
+    "processingTime": "Processing time",
+    "messageActions": "Message actions",
+    "actionExecuted": "Action has been executed",
+    "actionHelp": "Press Enter to execute this action.",
+    "chatInput": {
+      "label": "Message input for chatting with AI",
+      "help": "Press Enter to send message, Ctrl+Enter also works, Escape to cancel"
+    },
+    "generating": "AI is generating a response...",
+    "noSession": "No session selected.",
+    "sendButton": {
+      "label": "Send message",
+      "help": "You can also use Ctrl+Enter keyboard shortcut to send.",
+      "generating": "Generating response...",
+      "ready": "Send message"
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "description": "You can use all functions with keyboard only.",
+    "alwaysAvailable": "Always available",
+    "category": {
+      "chat": "AI Chat",
+      "editor": "Editor",
+      "navigation": "Navigation",
+      "general": "General"
+    },
+    "general": {
+      "description": "Basic shortcuts available everywhere."
+    },
+    "help": {
+      "toggle": "Show/Hide Help"
+    },
+    "accessibility": {
+      "settings": "Accessibility Settings"
+    },
+    "language": {
+      "toggle": "Switch Language"
+    },
+    "sendMessage": "Send Message",
+    "focusInput": "Focus Input Field",
+    "clearChat": "Clear Chat",
+    "accessibilitySettings": "Accessibility Settings",
+    "cancelStreaming": "Cancel Response Generation",
+    "navigation": {
+      "title": "Keyboard Navigation Tips",
+      "tab": "Move to next element",
+      "shiftTab": "Move to previous element",
+      "enter": "Click button or activate link",
+      "space": "Toggle checkbox or click button",
+      "escape": "Close dialog or cancel",
+      "arrows": "Select item in menu or list"
+    },
+    "screenReader": {
+      "title": "Tips for Screen Reader Users",
+      "tip1": "• Automatic notifications are provided when new AI responses arrive.",
+      "tip2": "• Chat messages can be navigated in chronological order.",
+      "tip3": "• All buttons and input fields have appropriate labels.",
+      "tip4": "• Loading states and error messages are announced via voice."
     }
   }
 }

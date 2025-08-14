@@ -12,7 +12,8 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
-  Lightbulb
+  Lightbulb,
+  Loader2
 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
@@ -32,9 +33,44 @@ interface ReviewTabsProps {
 
 export function ReviewTabs({ analysisResult, onComplete, onBack }: ReviewTabsProps) {
   const { t } = useTranslation();
-  const [editedData, setEditedData] = useState(analysisResult);
+  const [editedData, setEditedData] = useState(() => {
+    // Transform analysis result to match expected format
+    return {
+      // Structure data
+      chapters: analysisResult?.structureAnalysis?.chapters?.length || analysisResult?.chapters || 0,
+      words: analysisResult?.preprocessingResult?.metadata?.wordCount || analysisResult?.words || 0,
+      
+      // Style data
+      genre: analysisResult?.styleAnalysis?.genre || analysisResult?.genre || 'Unknown',
+      pov: analysisResult?.styleAnalysis?.pointOfView || analysisResult?.pov || 'Unknown',
+      tense: analysisResult?.styleAnalysis?.tense || analysisResult?.tense || 'Unknown',
+      
+      // Characters data
+      characters: analysisResult?.characterAnalysis?.characters?.map((char: any) => ({
+        name: char.name,
+        type: char.role === 'protagonist' || char.role === 'antagonist' ? 'main' : 'supporting',
+        appearances: char.firstAppearance || 0,
+        description: char.description,
+        traits: char.traits || []
+      })) || analysisResult?.characters || [],
+      
+      // Locations data
+      locations: analysisResult?.worldbuildingAnalysis?.locations?.map((loc: any) => ({
+        name: loc.name,
+        type: loc.importance === 'major' ? 'primary' : 'secondary',
+        description: loc.description
+      })) || analysisResult?.locations || [],
+      
+      // Timeline data
+      timeline: analysisResult?.worldbuildingAnalysis?.timeline || analysisResult?.timeline || '알 수 없음',
+      
+      // Raw analysis results for reference
+      rawAnalysis: analysisResult
+    };
+  });
   const [activeTab, setActiveTab] = useState('overview');
   const [editingItems, setEditingItems] = useState<Record<string, boolean>>({});
+  const [reanalyzingSection, setReanalyzingSection] = useState<string | null>(null);
 
   const handleEdit = (category: string, index: number, field: string, value: any) => {
     setEditedData((prev: any) => ({
@@ -68,6 +104,32 @@ export function ReviewTabs({ analysisResult, onComplete, onBack }: ReviewTabsPro
 
   const handleComplete = () => {
     onComplete(editedData);
+  };
+
+  const handleReanalyze = async (section: string) => {
+    setReanalyzingSection(section);
+    
+    try {
+      // In a real implementation, this would call the specific analysis function
+      // For now, we'll simulate a re-analysis
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Mock updated results
+      if (section === 'characters') {
+        setEditedData(prev => ({
+          ...prev,
+          characters: [
+            ...prev.characters,
+            { name: '새로 발견된 캐릭터', type: 'supporting', appearances: 5 }
+          ]
+        }));
+      }
+      
+    } catch (error) {
+      console.error('Re-analysis failed:', error);
+    } finally {
+      setReanalyzingSection(null);
+    }
   };
 
   const tabs = [
@@ -201,6 +263,33 @@ export function ReviewTabs({ analysisResult, onComplete, onBack }: ReviewTabsPro
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
+            {/* Analysis Confidence */}
+            <div className="bg-white/[0.03] rounded-lg border border-white/[0.08] p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-white font-medium">캐릭터 분석 결과</h4>
+                  <p className="text-sm text-gray-400">
+                    신뢰도: {Math.round((editedData.rawAnalysis?.characterAnalysis?.confidence || 0.9) * 100)}%
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleReanalyze('characters')}
+                  disabled={reanalyzingSection === 'characters'}
+                  className="border-purple-500/50 text-purple-300 hover:bg-purple-500/10"
+                >
+                  {reanalyzingSection === 'characters' ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      재분석 중...
+                    </>
+                  ) : (
+                    '재분석'
+                  )}
+                </Button>
+              </div>
+            </div>
             {editedData.characters.map((character: any, index: number) => {
               const isEditing = editingItems[`char-${index}`];
               

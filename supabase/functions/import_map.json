@@ -1,0 +1,13 @@
+{
+  "imports": {
+    "mammoth": "https://esm.sh/mammoth@1.8.0",
+    "mammoth/": "https://esm.sh/mammoth@1.8.0/",
+    "jszip": "https://esm.sh/jszip@3.10.1",
+    "xmldom": "https://esm.sh/@xmldom/xmldom@0.8.10",
+    "https://deno.land/x/supabase/": "https://esm.sh/@supabase/supabase-js@2.54.0/",
+    "https://esm.sh/@supabase/": "https://esm.sh/@supabase/",
+    "anthropic": "https://esm.sh/@anthropic-ai/sdk@0.24.3",
+    "redis": "https://esm.sh/redis@4.6.13",
+    "zod": "https://esm.sh/zod@3.22.4"
+  }
+}

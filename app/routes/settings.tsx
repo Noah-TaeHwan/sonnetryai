@@ -1,8 +1,13 @@
 import type { Route } from "./+types/settings";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { persistLanguage } from '~/lib/cookie-utils';
+import { ProtectedRoute } from "~/components/auth/ProtectedRoute";
+import { useAuth } from "~/lib/auth-context";
+import { useUserSettings } from "~/hooks/useUserSettings";
+import { useNotification } from "~/lib/notification-context";
 import { 
   ArrowLeft,
   FileText,
@@ -54,10 +59,11 @@ export function meta({}: Route.MetaArgs): Route.Meta {
 }
 
 // Toggle Switch Component (custom implementation)
-function ToggleSwitch({ checked, onChange, disabled = false }: { 
+function ToggleSwitch({ checked, onChange, disabled = false, ...props }: { 
   checked: boolean; 
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  [key: string]: any;
 }) {
   return (
     <button
@@ -66,6 +72,7 @@ function ToggleSwitch({ checked, onChange, disabled = false }: {
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
+      {...props}
       className={`
         relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-300
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
@@ -129,56 +136,156 @@ function SettingsRow({ label, description, children }: {
 export default function SettingsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { user, profile, signOut, updateProfile } = useAuth();
+  const { 
+    settings, 
+    loading: settingsLoading, 
+    error: settingsError,
+    updateSettings,
+    updateSetting 
+  } = useUserSettings();
+  const { showSuccess, showError } = useNotification();
   
-  // Settings state
-  const [settings, setSettings] = useState({
-    // Editor Settings
-    fontSize: '16',
-    fontFamily: 'ia-writer-mono',
-    theme: 'dark',
-    autoSave: true,
-    autoSaveInterval: '2',
-    showLineNumbers: false,
-    showWordCount: true,
-    
-    // AI Settings
-    ghostTextEnabled: true,
-    ghostTextSensitivity: 'balanced',
-    ghostTextLength: 'medium',
-    aiChatEnabled: true,
-    aiSuggestionStyle: 'conservative',
-    
-    // Notifications
-    emailNotifications: true,
-    desktopNotifications: false,
-    weeklyDigest: true,
-    projectReminders: true,
-    
-    // Account
-    displayName: 'Writer',
-    email: 'writer@example.com',
-    language: i18n.language,
-    timezone: 'Asia/Seoul',
-  });
+  // Local state for form management
+  const [localSettings, setLocalSettings] = useState(settings);
+  const [displayName, setDisplayName] = useState(profile?.full_name || user?.email?.split('@')[0] || 'Writer');
+  const [email] = useState(user?.email || '');
 
-  const [hasChanges, setHasChanges] = useState(false);
+  // Update local settings when user settings change
+  useEffect(() => {
+    setLocalSettings(settings);
+    // Reset all section changes when settings are loaded
+    setEditorChanges(false);
+    setAiChanges(false);
+    setNotificationChanges(false);
+    setAccountChanges(false);
+  }, [settings]);
+
+  // Update display name when profile changes
+  useEffect(() => {
+    if (profile && user) {
+      setDisplayName(profile.full_name || user.email?.split('@')[0] || 'Writer');
+    }
+  }, [profile, user]);
+
+  // Sync language setting when i18n language changes (e.g., from header selector)
+  useEffect(() => {
+    if (i18n.language && localSettings.language !== i18n.language) {
+      setLocalSettings(prev => ({
+        ...prev,
+        language: i18n.language
+      }));
+    }
+  }, [i18n.language, localSettings.language]);
+
+  // Check for display name changes
+  useEffect(() => {
+    const originalDisplayName = profile?.full_name || user?.email?.split('@')[0] || 'Writer';
+    const hasDisplayNameChange = displayName !== originalDisplayName;
+    setAccountChanges(prev => {
+      // Check if there are other account changes
+      const accountKeys = ['language', 'timezone'];
+      const hasOtherAccountChanges = accountKeys.some(key => localSettings[key as keyof typeof settings] !== settings[key as keyof typeof settings]);
+      return hasDisplayNameChange || hasOtherAccountChanges;
+    });
+  }, [displayName, profile, user, localSettings, settings]);
+
+  // Section-specific change tracking
+  const [editorChanges, setEditorChanges] = useState(false);
+  const [aiChanges, setAiChanges] = useState(false);
+  const [notificationChanges, setNotificationChanges] = useState(false);
+  const [accountChanges, setAccountChanges] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const updateSetting = (key: string, value: any) => {
-    setSettings(prev => ({ ...prev, [key]: value }));
-    setHasChanges(true);
+  // Helper function to check which section a setting belongs to
+  const getSettingSection = (key: string): 'editor' | 'ai' | 'notification' | 'account' => {
+    const editorKeys = ['fontSize', 'fontFamily', 'autoSave', 'autoSaveInterval', 'showWordCount', 'showLineNumbers', 'theme'];
+    const aiKeys = ['ghostTextEnabled', 'ghostTextSensitivity', 'ghostTextLength', 'aiChatEnabled', 'aiSuggestionStyle'];
+    const notificationKeys = ['emailNotifications', 'desktopNotifications', 'weeklyDigest', 'projectReminders'];
+    const accountKeys = ['language', 'timezone'];
+
+    if (editorKeys.includes(key)) return 'editor';
+    if (aiKeys.includes(key)) return 'ai';
+    if (notificationKeys.includes(key)) return 'notification';
+    if (accountKeys.includes(key)) return 'account';
+    return 'editor'; // default
+  };
+
+  // Check for changes in each section
+  const checkSectionChanges = (newSettings: typeof settings) => {
+    const editorKeys = ['fontSize', 'fontFamily', 'autoSave', 'autoSaveInterval', 'showWordCount', 'showLineNumbers', 'theme'];
+    const aiKeys = ['ghostTextEnabled', 'ghostTextSensitivity', 'ghostTextLength', 'aiChatEnabled', 'aiSuggestionStyle'];
+    const notificationKeys = ['emailNotifications', 'desktopNotifications', 'weeklyDigest', 'projectReminders'];
+    const accountKeys = ['language', 'timezone'];
+
+    const hasEditorChanges = editorKeys.some(key => newSettings[key as keyof typeof settings] !== settings[key as keyof typeof settings]);
+    const hasAiChanges = aiKeys.some(key => newSettings[key as keyof typeof settings] !== settings[key as keyof typeof settings]);
+    const hasNotificationChanges = notificationKeys.some(key => newSettings[key as keyof typeof settings] !== settings[key as keyof typeof settings]);
+    const hasAccountChanges = accountKeys.some(key => newSettings[key as keyof typeof settings] !== settings[key as keyof typeof settings]);
+
+    setEditorChanges(hasEditorChanges);
+    setAiChanges(hasAiChanges);
+    setNotificationChanges(hasNotificationChanges);
+    setAccountChanges(hasAccountChanges);
+  };
+
+  const updateLocalSetting = (key: string, value: any) => {
+    setLocalSettings(prev => {
+      const newSettings = { ...prev, [key]: value };
+      checkSectionChanges(newSettings);
+      return newSettings;
+    });
   };
 
   const handleSave = async () => {
+    if (!user) return;
+    
     setSaving(true);
-    // TODO: Save settings to backend
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setSaving(false);
-    setHasChanges(false);
+    try {
+      // Save settings using the hook
+      const success = await updateSettings(localSettings);
+
+      if (success) {
+        // Update display name in profile if changed
+        if (displayName !== profile?.full_name) {
+          const { error: profileError } = await updateProfile({
+            full_name: displayName
+          });
+          
+          if (profileError) {
+            console.error('Failed to update profile:', profileError);
+          }
+        }
+
+        // Reset all section changes after successful save
+        setEditorChanges(false);
+        setAiChanges(false);
+        setNotificationChanges(false);
+        setAccountChanges(false);
+        
+        // Update language if changed
+        if (localSettings.language !== i18n.language) {
+          i18n.changeLanguage(localSettings.language);
+          // Save to both localStorage and cookie for SSR/CSR consistency
+          persistLanguage(localSettings.language);
+        }
+
+        // Show success message
+        showSuccess(t('settings.saved'));
+      } else {
+        showError(t('settings.saveError'));
+      }
+    } catch (error) {
+      console.error('Settings save error:', error);
+      showError(t('settings.saveError'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900">
+    <ProtectedRoute>
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900">
       {/* Navigation Header */}
       <header className="border-b border-white/[0.08] bg-gray-950/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
@@ -222,7 +329,10 @@ export default function SettingsPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-gray-900/95 backdrop-blur-lg border-gray-700 w-48">
                   <DropdownMenuLabel className="text-white">
-                    {t('common.myAccount')}
+                    <div className="flex flex-col">
+                      <span className="font-medium">{profile?.full_name || user?.email?.split('@')[0] || '사용자'}</span>
+                      <span className="text-xs text-gray-400 font-normal">{user?.email}</span>
+                    </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-gray-700" />
                   <DropdownMenuItem 
@@ -241,7 +351,10 @@ export default function SettingsPage() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-gray-700" />
                   <DropdownMenuItem 
-                    onClick={() => navigate('/login')}
+                    onClick={async () => {
+                      await signOut();
+                      navigate('/login');
+                    }}
                     className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
@@ -335,10 +448,13 @@ export default function SettingsPage() {
                         description={t('settings.editor.fontSizeDesc')}
                       >
                         <Select
-                          value={settings.fontSize}
-                          onValueChange={(value) => updateSetting('fontSize', value)}
+                          value={localSettings.fontSize}
+                          onValueChange={(value) => updateLocalSetting('fontSize', value)}
                         >
-                          <SelectTrigger className="w-32 bg-white/[0.05] border-white/[0.12] text-white hover:bg-white/[0.08] transition-colors">
+                          <SelectTrigger 
+                            data-testid="fontSize-select"
+                            className="w-32 bg-white/[0.05] border-white/[0.12] text-white hover:bg-white/[0.08] transition-colors"
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -355,8 +471,8 @@ export default function SettingsPage() {
                         description={t('settings.editor.fontFamilyDesc')}
                       >
                         <Select
-                          value={settings.fontFamily}
-                          onValueChange={(value) => updateSetting('fontFamily', value)}
+                          value={localSettings.fontFamily}
+                          onValueChange={(value) => updateLocalSetting('fontFamily', value)}
                         >
                           <SelectTrigger className="w-48 bg-white/[0.05] border-white/[0.12] text-white hover:bg-white/[0.08] transition-colors">
                             <SelectValue />
@@ -375,19 +491,20 @@ export default function SettingsPage() {
                         description={t('settings.editor.autoSaveDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.autoSave}
-                          onChange={(checked) => updateSetting('autoSave', checked)}
+                          checked={localSettings.autoSave}
+                          onChange={(checked) => updateLocalSetting('autoSave', checked)}
+                          data-testid="autoSave-toggle"
                         />
                       </SettingsRow>
 
-                      {settings.autoSave && (
+                      {localSettings.autoSave && (
                         <SettingsRow
                           label={t('settings.editor.autoSaveInterval')}
                           description={t('settings.editor.autoSaveIntervalDesc')}
                         >
                           <Select
-                            value={settings.autoSaveInterval}
-                            onValueChange={(value) => updateSetting('autoSaveInterval', value)}
+                            value={localSettings.autoSaveInterval}
+                            onValueChange={(value) => updateLocalSetting('autoSaveInterval', value)}
                           >
                             <SelectTrigger className="w-32 bg-white/[0.03] border-white/[0.08] text-white">
                               <SelectValue />
@@ -407,10 +524,53 @@ export default function SettingsPage() {
                         description={t('settings.editor.showWordCountDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.showWordCount}
-                          onChange={(checked) => updateSetting('showWordCount', checked)}
+                          checked={localSettings.showWordCount}
+                          onChange={(checked) => updateLocalSetting('showWordCount', checked)}
                         />
                       </SettingsRow>
+
+                      {/* Save Button for Editor Settings */}
+                      <div className="mt-8 flex flex-col items-start gap-3">
+                        <Button
+                          onClick={handleSave}
+                          disabled={saving || !editorChanges}
+                          className={`
+                            px-6 py-2.5 rounded-lg font-medium transition-all duration-300 shadow-lg
+                            ${editorChanges 
+                              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-purple-500/25 hover:shadow-purple-500/40' 
+                              : 'bg-gray-700 text-gray-400 cursor-not-allowed shadow-none'
+                            }
+                            ${saving ? 'animate-pulse' : ''}
+                          `}
+                        >
+                          {saving ? (
+                            <>
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                className="inline-block"
+                              >
+                                <Save className="mr-2 h-4 w-4" />
+                              </motion.div>
+                              {t('settings.saving')}
+                            </>
+                          ) : (
+                            <>
+                              <Save className="mr-2 h-4 w-4" />
+                              {t('settings.saveButtons.editor')}
+                            </>
+                          )}
+                        </Button>
+                        {editorChanges && (
+                          <motion.p 
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-sm text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-md border border-purple-500/20"
+                          >
+                            {t('settings.changesDetected')}
+                          </motion.p>
+                        )}
+                      </div>
                     </SettingsSection>
                   </div>
                 </TabsContent>
@@ -427,20 +587,20 @@ export default function SettingsPage() {
                         description={t('settings.ai.ghostTextDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.ghostTextEnabled}
-                          onChange={(checked) => updateSetting('ghostTextEnabled', checked)}
+                          checked={localSettings.ghostTextEnabled}
+                          onChange={(checked) => updateLocalSetting('ghostTextEnabled', checked)}
                         />
                       </SettingsRow>
 
-                      {settings.ghostTextEnabled && (
+                      {localSettings.ghostTextEnabled && (
                         <>
                           <SettingsRow
                             label={t('settings.ai.sensitivity')}
                             description={t('settings.ai.sensitivityDesc')}
                           >
                             <Select
-                              value={settings.ghostTextSensitivity}
-                              onValueChange={(value) => updateSetting('ghostTextSensitivity', value)}
+                              value={localSettings.ghostTextSensitivity}
+                              onValueChange={(value) => updateLocalSetting('ghostTextSensitivity', value)}
                             >
                               <SelectTrigger className="w-40 bg-white/[0.03] border-white/[0.08] text-white">
                                 <SelectValue />
@@ -458,8 +618,8 @@ export default function SettingsPage() {
                             description={t('settings.ai.suggestionLengthDesc')}
                           >
                             <Select
-                              value={settings.ghostTextLength}
-                              onValueChange={(value) => updateSetting('ghostTextLength', value)}
+                              value={localSettings.ghostTextLength}
+                              onValueChange={(value) => updateLocalSetting('ghostTextLength', value)}
                             >
                               <SelectTrigger className="w-40 bg-white/[0.03] border-white/[0.08] text-white">
                                 <SelectValue />
@@ -479,10 +639,53 @@ export default function SettingsPage() {
                         description={t('settings.ai.chatDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.aiChatEnabled}
-                          onChange={(checked) => updateSetting('aiChatEnabled', checked)}
+                          checked={localSettings.aiChatEnabled}
+                          onChange={(checked) => updateLocalSetting('aiChatEnabled', checked)}
                         />
                       </SettingsRow>
+
+                      {/* Save Button for AI Settings */}
+                      <div className="mt-8 flex flex-col items-start gap-3">
+                        <Button
+                          onClick={handleSave}
+                          disabled={saving || !aiChanges}
+                          className={`
+                            px-6 py-2.5 rounded-lg font-medium transition-all duration-300 shadow-lg
+                            ${aiChanges 
+                              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-purple-500/25 hover:shadow-purple-500/40' 
+                              : 'bg-gray-700 text-gray-400 cursor-not-allowed shadow-none'
+                            }
+                            ${saving ? 'animate-pulse' : ''}
+                          `}
+                        >
+                          {saving ? (
+                            <>
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                className="inline-block"
+                              >
+                                <Save className="mr-2 h-4 w-4" />
+                              </motion.div>
+                              {t('settings.saving')}
+                            </>
+                          ) : (
+                            <>
+                              <Save className="mr-2 h-4 w-4" />
+                              {t('settings.saveButtons.ai')}
+                            </>
+                          )}
+                        </Button>
+                        {aiChanges && (
+                          <motion.p 
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-sm text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-md border border-purple-500/20"
+                          >
+                            {t('settings.changesDetected')}
+                          </motion.p>
+                        )}
+                      </div>
                     </SettingsSection>
                   </div>
                 </TabsContent>
@@ -499,8 +702,8 @@ export default function SettingsPage() {
                         description={t('settings.notifications.emailDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.emailNotifications}
-                          onChange={(checked) => updateSetting('emailNotifications', checked)}
+                          checked={localSettings.emailNotifications}
+                          onChange={(checked) => updateLocalSetting('emailNotifications', checked)}
                         />
                       </SettingsRow>
 
@@ -509,8 +712,8 @@ export default function SettingsPage() {
                         description={t('settings.notifications.desktopDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.desktopNotifications}
-                          onChange={(checked) => updateSetting('desktopNotifications', checked)}
+                          checked={localSettings.desktopNotifications}
+                          onChange={(checked) => updateLocalSetting('desktopNotifications', checked)}
                         />
                       </SettingsRow>
 
@@ -519,8 +722,8 @@ export default function SettingsPage() {
                         description={t('settings.notifications.weeklyDigestDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.weeklyDigest}
-                          onChange={(checked) => updateSetting('weeklyDigest', checked)}
+                          checked={localSettings.weeklyDigest}
+                          onChange={(checked) => updateLocalSetting('weeklyDigest', checked)}
                         />
                       </SettingsRow>
 
@@ -529,10 +732,53 @@ export default function SettingsPage() {
                         description={t('settings.notifications.projectRemindersDesc')}
                       >
                         <ToggleSwitch
-                          checked={settings.projectReminders}
-                          onChange={(checked) => updateSetting('projectReminders', checked)}
+                          checked={localSettings.projectReminders}
+                          onChange={(checked) => updateLocalSetting('projectReminders', checked)}
                         />
                       </SettingsRow>
+
+                      {/* Save Button for Notification Settings */}
+                      <div className="mt-8 flex flex-col items-start gap-3">
+                        <Button
+                          onClick={handleSave}
+                          disabled={saving || !notificationChanges}
+                          className={`
+                            px-6 py-2.5 rounded-lg font-medium transition-all duration-300 shadow-lg
+                            ${notificationChanges 
+                              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-purple-500/25 hover:shadow-purple-500/40' 
+                              : 'bg-gray-700 text-gray-400 cursor-not-allowed shadow-none'
+                            }
+                            ${saving ? 'animate-pulse' : ''}
+                          `}
+                        >
+                          {saving ? (
+                            <>
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                className="inline-block"
+                              >
+                                <Save className="mr-2 h-4 w-4" />
+                              </motion.div>
+                              {t('settings.saving')}
+                            </>
+                          ) : (
+                            <>
+                              <Save className="mr-2 h-4 w-4" />
+                              {t('settings.saveButtons.notifications')}
+                            </>
+                          )}
+                        </Button>
+                        {notificationChanges && (
+                          <motion.p 
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-sm text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-md border border-purple-500/20"
+                          >
+                            {t('settings.changesDetected')}
+                          </motion.p>
+                        )}
+                      </div>
                     </SettingsSection>
                   </div>
                 </TabsContent>
@@ -551,8 +797,8 @@ export default function SettingsPage() {
                           </Label>
                           <Input
                             id="displayName"
-                            value={settings.displayName}
-                            onChange={(e) => updateSetting('displayName', e.target.value)}
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
                             className="mt-2 bg-white/[0.05] border-white/[0.12] text-white placeholder:text-gray-500 hover:bg-white/[0.08] focus:bg-white/[0.08] transition-colors"
                           />
                         </div>
@@ -564,7 +810,7 @@ export default function SettingsPage() {
                           <Input
                             id="email"
                             type="email"
-                            value={settings.email}
+                            value={email}
                             onChange={(e) => updateSetting('email', e.target.value)}
                             className="mt-2 bg-white/[0.03] border-white/[0.08] text-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
                             disabled
@@ -579,10 +825,12 @@ export default function SettingsPage() {
                             {t('settings.account.language')}
                           </Label>
                           <Select
-                            value={settings.language}
+                            value={localSettings.language}
                             onValueChange={(value) => {
-                              updateSetting('language', value);
+                              updateLocalSetting('language', value);
                               i18n.changeLanguage(value);
+                              // Save to both localStorage and cookie for SSR/CSR consistency
+                              persistLanguage(value);
                             }}
                           >
                             <SelectTrigger className="mt-2 bg-white/[0.03] border-white/[0.08] text-white">
@@ -600,8 +848,8 @@ export default function SettingsPage() {
                             {t('settings.account.timezone')}
                           </Label>
                           <Select
-                            value={settings.timezone}
-                            onValueChange={(value) => updateSetting('timezone', value)}
+                            value={localSettings.timezone}
+                            onValueChange={(value) => updateLocalSetting('timezone', value)}
                           >
                             <SelectTrigger className="mt-2 bg-white/[0.03] border-white/[0.08] text-white">
                               <SelectValue />
@@ -614,6 +862,49 @@ export default function SettingsPage() {
                             </SelectContent>
                           </Select>
                         </div>
+                      </div>
+
+                      {/* Save Button for Account Settings */}
+                      <div className="mt-8 flex flex-col items-start gap-3">
+                        <Button
+                          onClick={handleSave}
+                          disabled={saving || !accountChanges}
+                          className={`
+                            px-6 py-2.5 rounded-lg font-medium transition-all duration-300 shadow-lg
+                            ${accountChanges 
+                              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-purple-500/25 hover:shadow-purple-500/40' 
+                              : 'bg-gray-700 text-gray-400 cursor-not-allowed shadow-none'
+                            }
+                            ${saving ? 'animate-pulse' : ''}
+                          `}
+                        >
+                          {saving ? (
+                            <>
+                              <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                className="inline-block"
+                              >
+                                <Save className="mr-2 h-4 w-4" />
+                              </motion.div>
+                              {t('settings.saving')}
+                            </>
+                          ) : (
+                            <>
+                              <Save className="mr-2 h-4 w-4" />
+                              {t('settings.saveButtons.account')}
+                            </>
+                          )}
+                        </Button>
+                        {accountChanges && (
+                          <motion.p 
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-sm text-purple-300 bg-purple-500/10 px-3 py-1.5 rounded-md border border-purple-500/20"
+                          >
+                            {t('settings.changesDetected')}
+                          </motion.p>
+                        )}
                       </div>
 
                       <div className="mt-8 pt-6 border-t border-white/[0.08]">
@@ -731,38 +1022,9 @@ export default function SettingsPage() {
           </div>
         </Tabs>
 
-        {/* Save Button */}
-        {hasChanges && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="fixed bottom-8 right-8 z-50"
-          >
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="bg-purple-500 hover:bg-purple-600 text-white shadow-lg hover:shadow-purple-500/25 transition-all duration-300"
-            >
-              {saving ? (
-                <>
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  >
-                    <Save className="mr-2 h-4 w-4" />
-                  </motion.div>
-                  {t('settings.saving')}
-                </>
-              ) : (
-                <>
-                  <Check className="mr-2 h-4 w-4" />
-                  {t('settings.saveChanges')}
-                </>
-              )}
-            </Button>
-          </motion.div>
-        )}
+
       </main>
     </div>
+    </ProtectedRoute>
   );
 }

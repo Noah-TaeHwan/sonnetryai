@@ -30,6 +30,7 @@ export default function ImportPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [importData, setImportData] = useState({
     file: null as File | null,
+    uploadResult: null as any,
     analysisResult: null,
     editedData: null,
   });
@@ -44,7 +45,15 @@ export default function ImportPage() {
 
   const handleFileSelect = (file: File) => {
     setImportData({ ...importData, file });
-    handleStepChange(2);
+    // Don't auto-advance to step 2 until upload is complete
+  };
+
+  const handleUploadComplete = (result: any) => {
+    if (result.success) {
+      // Store upload result and advance to analysis step
+      setImportData(prev => ({ ...prev, uploadResult: result }));
+      handleStepChange(2);
+    }
   };
 
   const handleAnalysisComplete = (result: any) => {
@@ -117,7 +126,10 @@ export default function ImportPage() {
               exit={{ opacity: 0, x: -50 }}
               transition={{ duration: 0.3 }}
             >
-              <FileUploadStep onFileSelect={handleFileSelect} />
+              <FileUploadStep 
+                onFileSelect={handleFileSelect} 
+                onUploadComplete={handleUploadComplete}
+              />
             </motion.div>
           )}
 
@@ -131,6 +143,7 @@ export default function ImportPage() {
             >
               <AnalysisStep 
                 file={importData.file!}
+                uploadResult={importData.uploadResult}
                 onComplete={handleAnalysisComplete}
               />
             </motion.div>
@@ -173,20 +186,34 @@ export default function ImportPage() {
 }
 
 // Step Components
-function FileUploadStep({ onFileSelect }: { onFileSelect: (file: File) => void }) {
+function FileUploadStep({ onFileSelect, onUploadComplete }: { 
+  onFileSelect: (file: File) => void;
+  onUploadComplete?: (result: any) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div>
-      <FileUpload onFileSelect={onFileSelect} />
+      <FileUpload 
+        onFileSelect={onFileSelect} 
+        onUploadComplete={onUploadComplete}
+      />
     </div>
   );
 }
 
-function AnalysisStep({ file, onComplete }: { file: File; onComplete: (result: any) => void }) {
+function AnalysisStep({ file, uploadResult, onComplete }: { 
+  file: File; 
+  uploadResult: any;
+  onComplete: (result: any) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div>
-      <AnalysisProgress file={file} onComplete={onComplete} />
+      <AnalysisProgress 
+        file={file} 
+        uploadResult={uploadResult}
+        onComplete={onComplete} 
+      />
     </div>
   );
 }

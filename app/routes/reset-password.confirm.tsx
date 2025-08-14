@@ -17,6 +17,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { useNotification } from "~/lib/notification-context";
 
 export function meta({}: Route.MetaArgs): Route.Meta {
   return [
@@ -82,6 +83,7 @@ function PasswordStrength({ password }: { password: string }) {
 
 export default function ResetPasswordConfirmPage({ loaderData, actionData }: Route.ComponentProps) {
   const { t } = useTranslation();
+  const { showError } = useNotification();
   const [searchParams] = useSearchParams();
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
@@ -112,11 +114,11 @@ export default function ResetPasswordConfirmPage({ loaderData, actionData }: Rou
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== passwordConfirm) {
-      alert(t('errors.passwordMismatch'));
+      showError(t('errors.passwordMismatch'));
       return;
     }
     if (password.length < 8) {
-      alert(t('auth.passwordMinLength'));
+      showError(t('auth.passwordMinLength'));
       return;
     }
     

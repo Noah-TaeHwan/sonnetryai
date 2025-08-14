@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Globe, Check } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+import { persistLanguage } from '~/lib/cookie-utils';
 
 export function LanguageSelector() {
   const { i18n } = useTranslation();
@@ -16,7 +17,18 @@ export function LanguageSelector() {
   const currentLang = languages.find(lang => lang.code === i18n.language) || languages[0];
 
   const changeLanguage = (langCode: string) => {
-    i18n.changeLanguage(langCode);
+    console.log('🌍 Language change requested:', langCode);
+    console.log('🌍 Current i18n language:', i18n.language);
+    
+    // Save to both localStorage and cookie FIRST for immediate availability
+    persistLanguage(langCode);
+    
+    i18n.changeLanguage(langCode).then(() => {
+      console.log('🌍 Language change completed:', i18n.language);
+      // Double-check persistence after language change
+      persistLanguage(langCode);
+    });
+    
     setIsOpen(false);
   };
 
@@ -41,7 +53,9 @@ export function LanguageSelector() {
         className="flex items-center gap-2 px-3 py-2 bg-white/[0.08] backdrop-blur-md rounded-lg border border-white/[0.12] hover:bg-white/[0.12] hover:border-white/[0.20] transition-all duration-200"
       >
         <Globe className="w-4 h-4 text-gray-300" />
-        <span className="text-sm font-medium text-white">{currentLang.label}</span>
+        <span className="text-sm font-medium text-white" suppressHydrationWarning={true}>
+          {currentLang.label}
+        </span>
       </motion.button>
 
       <AnimatePresence>

@@ -1,10 +1,15 @@
 {
   "common": {
     "login": "로그인",
-    "signup": "회원가입",
+    "signup": "회원가입", 
     "features": "기능",
     "pricing": "요금제",
     "about": "소개",
+    "language": "언어",
+    "korean": "한국어",
+    "english": "English",
+    "toggleLanguage": "언어 전환",
+    "languageChanged": "언어가 변경되었습니다:",
     "email": "이메일",
     "password": "비밀번호",
     "passwordConfirm": "비밀번호 확인",
@@ -42,8 +47,10 @@
     "dashboard": "대시보드",
     "words": "단어",
     "daysAgo": "{{count}}일 전",
-    "hoursAgo": "{{count}}시간 전",
+    "hoursAgo": "{{count}}시간 전", 
+    "minutesAgo": "{{count}}분 전",
     "justNow": "방금 전",
+    "secondsAgo": "{{count}}초 전",
     "edit": "편집",
     "duplicate": "복제",
     "delete": "삭제",
@@ -57,7 +64,18 @@
     "optional": "선택사항",
     "saving": "저장 중",
     "saved": "저장됨",
-    "toExit": "나가기"
+    "savedJustNow": "방금 저장됨",
+    "savedMinutesAgo": "{{minutes}}분 전 저장됨",
+    "savedOffline": "오프라인 저장됨",
+    "saveError": "저장 오류",
+    "toExit": "나가기",
+    "ok": "확인",
+    "notifications": {
+      "success": "성공",
+      "error": "오류",
+      "warning": "경고",
+      "info": "알림"
+    }
   },
   "landing": {
     "title": "당신의 원고가 AI와 만나는 순간",
@@ -151,6 +169,7 @@
         "expressions": "작가님의 특유 표현 {{count}}개 저장"
       },
       "exampleSentence": "예시 문장:",
+      "exampleSentenceContent": "\"그녀의 눈빛은 <highlight>마치 별이 떨어지는 밤하늘처럼</highlight> 깊고 신비로웠다.\"",
       "aiLearned": "AI가 작가님의 비유법을 학습했습니다",
       "viewDetailedAnalysis": "자세한 분석 결과 보기",
       "signupToSeeMore": "더 자세한 분석을 보려면 회원가입이 필요합니다",
@@ -528,6 +547,15 @@
     "backToDashboard": "대시보드로 돌아가기",
     "saveChanges": "변경사항 저장",
     "saving": "저장 중...",
+    "saved": "설정이 성공적으로 저장되었습니다!",
+    "saveError": "설정 저장 중 오류가 발생했습니다.",
+    "saveButtons": {
+      "editor": "에디터 설정 저장",
+      "ai": "AI 설정 저장",
+      "notifications": "알림 설정 저장",
+      "account": "계정 설정 저장"
+    },
+    "changesDetected": "💡 변경사항이 있습니다. 저장하려면 버튼을 클릭하세요.",
     "tabs": {
       "editor": "에디터",
       "ai": "AI 설정",
@@ -652,7 +680,7 @@
     "unsaved": "저장되지 않음",
     "startWriting": "글쓰기를 시작하세요...",
     "line": "줄",
-    "traditionalMode": "일반 모드",
+    "normalMode": "일반 모드",
     "todayProgress": "오늘 진행률",
     "writingTime": "작성 시간",
     "streak": "연속",
@@ -662,8 +690,13 @@
     "quickActions": {
       "continue": "계속 쓰기",
       "improve": "개선하기",
+      "improveSelected": "선택 영역 개선",
       "brainstorm": "브레인스토밍"
     },
+    "selectTextToImprove": "개선할 텍스트를 선택하세요",
+    "generatingContinuation": "계속 쓰기 생성 중...",
+    "improvingText": "텍스트 개선 중...",
+    "generatingIdeas": "아이디어 생성 중...",
     "aiChat": {
       "newConversation": "새 대화",
       "clearConversation": "대화 내용 지우기",
@@ -676,12 +709,12 @@
     "aiChatHelp": "어떻게 도와드릴까요?",
     "modes": {
       "normal": "일반 모드",
-      "aiAssisted": "AI 지원 모드",
+      "aiAssisted": "AI 지원 모드", 
       "focus": "집중 모드",
       "description": {
-        "normal": "기본 편집기 기능만 사용",
-        "aiAssisted": "AI가 글쓰기를 도와드립니다",
-        "focus": "방해 요소 없이 글쓰기에 집중"
+        "normal": "기본 편집기 기능만 사용합니다. 순수하게 작가님의 창작에만 집중할 수 있습니다.",
+        "aiAssisted": "AI가 실시간으로 글쓰기를 도와드립니다. Ghost Text와 맥락 인식 제안을 받을 수 있습니다.",
+        "focus": "모든 방해 요소를 제거하고 오직 글쓰기에만 집중할 수 있는 환경을 제공합니다."
       }
     },
     "explorer": {
@@ -713,6 +746,522 @@
       "totalWords": "전체 단어",
       "averageSpeed": "평균 속도",
       "wordsPerMinute": "분당 {{count}}단어"
+    },
+    "startSession": "세션 시작",
+    "endSession": "세션 종료",
+    "sessions": "세션",
+    "targetMet": "목표 달성!",
+    "best": "최고",
+    "averageWPM": "평균 WPM",
+    "activeCharacters": "활성 캐릭터",
+    "activeLocation": "활성 장소",
+    "addCharacter": "캐릭터 추가",
+    "addLocation": "장소 추가",
+    "noCharacters": "아직 캐릭터가 정의되지 않았습니다",
+    "noLocations": "아직 장소가 정의되지 않았습니다",
+    "roles": {
+      "protagonist": "주인공",
+      "antagonist": "악역", 
+      "supporting": "조연",
+      "minor": "단역"
+    },
+    "mentions": "언급",
+    "never": "없음",
+    "minutesAgo": "{{count}}분 전",
+    "minutesAgo_plural": "{{count}}분 전"
+  },
+  "authorship": {
+    "human": "인간 저작",
+    "aiAssisted": "AI 지원",
+    "aiGenerated": "AI 생성",
+    "unknown": "알 수 없음",
+    "model": "모델",
+    "highConfidence": "높은 신뢰도",
+    "mediumConfidence": "보통 신뢰도",
+    "lowConfidence": "낮은 신뢰도",
+    "justNow": "방금 전",
+    "minutesAgo": "{{count}}분 전",
+    "minutesAgo_plural": "{{count}}분 전",
+    "hoursAgo": "{{count}}시간 전",
+    "hoursAgo_plural": "{{count}}시간 전",
+    "daysAgo": "{{count}}일 전",
+    "daysAgo_plural": "{{count}}일 전",
+    "toggleDisplay": "저작권 표시 토글",
+    "showAuthorship": "저작권 표시기 보기",
+    "hideAuthorship": "저작권 표시기 숨기기",
+    "authorshipReport": "저작권 보고서",
+    "generateReport": "보고서 생성",
+    "exportReport": "보고서 내보내기",
+    "statistics": {
+      "title": "저작권 통계",
+      "humanPercentage": "인간 저작",
+      "aiAssistedPercentage": "AI 지원",
+      "aiGeneratedPercentage": "AI 생성",
+      "totalWords": "총 단어 수",
+      "totalCharacters": "총 문자 수"
+    },
+    "report": {
+      "title": "{{documentTitle}} 저작권 보고서",
+      "generatedOn": "생성일: {{date}}",
+      "summary": "요약",
+      "breakdown": "상세 분석",
+      "timeline": "타임라인 분석",
+      "legal": "법적 정보",
+      "disclaimer": "이 보고서는 문서 작성 시 AI 지원에 대한 투명성을 제공합니다. 모든 창작 콘텐츠는 작가의 지적 재산으로 남습니다."
+    }
+  },
+  "focus": {
+    "active": "집중 모드 활성",
+    "onBreak": "휴식 중",
+    "elapsedTime": "경과 시간",
+    "wordsWritten": "작성 단어",
+    "wpm": "분당 단어",
+    "takeBreak": "휴식하기",
+    "resumeWork": "작업 재개",
+    "escToExit": "ESC 키를 눌러 집중 모드 종료",
+    "takeBreakTitle": "휴식하기",
+    "takeBreakDescription": "규칙적인 휴식은 집중력과 생산성 유지에 도움이 됩니다.",
+    "shortBreak": "짧은 휴식",
+    "longBreak": "긴 휴식",
+    "customBreak": "사용자 정의 휴식",
+    "sessionComplete": "집중 세션 완료",
+    "wellDone": "수고하셨습니다! 세션 요약을 확인하세요:",
+    "totalTime": "총 시간",
+    "averageWPM": "평균 분당 단어",
+    "breaks": "휴식",
+    "distractions": "방해 요소",
+    "sessions": "세션",
+    "viewStats": "통계 보기",
+    "productivity": {
+      "label": "생산성",
+      "level": "생산성 수준",
+      "excellent": "우수",
+      "good": "좋음",
+      "fair": "보통",
+      "needsImprovement": "개선 필요"
+    },
+    "insights": {
+      "title": "인사이트",
+      "highWPM": "훌륭한 타이핑 속도! 우수한 흐름을 유지했습니다.",
+      "lowWPM": "집중력과 속도 유지를 위해 휴식을 고려해보세요.",
+      "noDistractions": "완벽한 집중! 방해 요소가 기록되지 않았습니다.",
+      "manyDistractions": "더 나은 집중을 위해 방해 요소를 최소화해보세요.",
+      "noBreaks": "긴 세션 중에는 짧은 휴식을 고려해보세요.",
+      "goodBreaks": "적절한 휴식 타이밍이 생산성 유지에 도움이 되었습니다.",
+      "longSession": "이 긴 세션에 대한 인상적인 헌신입니다!",
+      "keepItUp": "계속 좋은 작업을 유지하세요!"
+    },
+    "stats": {
+      "title": "집중 통계",
+      "projectStats": "프로젝트 집중 통계",
+      "overallStats": "전체 집중 통계",
+      "totalTime": "총 집중 시간",
+      "totalWords": "총 단어 수",
+      "totalSessions": "총 세션 수",
+      "avgProductivity": "평균 생산성",
+      "recent": "최근",
+      "trends": "트렌드",
+      "achievements": "업적",
+      "recentSessions": "최근 세션",
+      "noSessions": "아직 집중 세션이 없습니다. 첫 세션을 시작해보세요!",
+      "dailyTrends": "일일 트렌드",
+      "chartPlaceholder": "집중 트렌드 차트 곧 제공 예정",
+      "chartDescription": "시간에 따른 일일 집중 패턴과 생산성을 추적하세요.",
+      "thisWeek": "이번 주",
+      "avgSession": "평균 세션",
+      "typical": "일반적인 길이",
+      "bestSession": "최고 세션",
+      "best": "최고"
+    },
+    "achievements": {
+      "totalTime": "시간 마스터",
+      "wordCount": "단어 전사",
+      "consistency": "일관성 왕"
+    }
+  },
+  "cookies": {
+    "banner": {
+      "message": "더 나은 경험과 사용량 분석을 위해 쿠키를 사용합니다. 계속 사용하시면 쿠키 정책에 동의하는 것으로 간주됩니다.",
+      "learnMore": "자세히 알아보기",
+      "acceptAll": "모두 허용",
+      "acceptNecessary": "필수 쿠키만 허용"
+    },
+    "preferences": {
+      "title": "쿠키 설정",
+      "description": "허용할 쿠키를 선택하세요. 언제든지 설정을 변경할 수 있습니다.",
+      "save": "설정 저장"
+    },
+    "types": {
+      "necessary": {
+        "title": "필수 쿠키",
+        "description": "웹사이트가 정상적으로 작동하는 데 필수적입니다. 비활성화할 수 없습니다."
+      },
+      "analytics": {
+        "title": "분석 쿠키",
+        "description": "웹사이트 사용 방식을 이해하여 경험을 개선하는 데 도움이 됩니다."
+      },
+      "marketing": {
+        "title": "마케팅 쿠키",
+        "description": "관련 광고를 표시하고 효과를 측정하는 데 사용됩니다."
+      },
+      "preferences": {
+        "title": "환경설정 쿠키",
+        "description": "개인화된 경험을 위해 설정과 기본 설정을 기억합니다."
+      }
+    },
+    "required": "필수"
+  },
+  "privacy": {
+    "settings": {
+      "title": "개인정보 설정",
+      "description": "개인정보 기본 설정과 데이터 권리를 관리하세요."
+    },
+    "cookies": {
+      "title": "쿠키 설정"
+    },
+    "dataRights": {
+      "title": "데이터 권리"
+    },
+    "dataExport": {
+      "title": "데이터 내보내기",
+      "description": "모든 개인 데이터의 사본을 다운로드하세요.",
+      "request": "내보내기 요청",
+      "requested": "내보내기 요청됨"
+    },
+    "deletion": {
+      "title": "계정 삭제",
+      "description": "계정과 관련된 모든 데이터를 영구적으로 삭제합니다.",
+      "request": "삭제 요청",
+      "requested": "삭제 요청됨",
+      "confirmMessage": "정말로 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없으며 30일 후에 처리됩니다."
+    }
+  },
+  "backup": {
+    "create": {
+      "title": "백업 생성",
+      "description": "안전한 보관을 위해 데이터의 보안 백업을 생성합니다.",
+      "button": "백업 생성"
+    },
+    "config": {
+      "dataTypes": "데이터 유형",
+      "options": "옵션",
+      "projects": "프로젝트",
+      "documents": "문서",
+      "characters": "캐릭터",
+      "locations": "장소",
+      "chatSessions": "채팅 세션",
+      "authorshipData": "저작권 데이터",
+      "userSettings": "사용자 설정",
+      "format": "형식",
+      "compression": "압축 활성화"
+    },
+    "existing": {
+      "title": "내 백업",
+      "empty": "백업을 찾을 수 없습니다. 첫 번째 백업을 생성해보세요."
+    },
+    "item": {
+      "title": "{{date}} 백업",
+      "created": "{{time}}에 생성됨",
+      "expires": "{{date}} 만료"
+    },
+    "status": {
+      "creating": "생성 중",
+      "completed": "완료됨",
+      "failed": "실패",
+      "expired": "만료됨"
+    },
+    "creating": "백업 생성 중...",
+    "download": "다운로드",
+    "confirmDelete": "정말로 이 백업을 삭제하시겠습니까?"
+  },
+  "subscription": {
+    "title": "구독 관리",
+    "description": "SonnetryAI Pro로 업그레이드하여 모든 기능을 잠금 해제하세요",
+    "month": "월",
+    "subscribe": "구독하기",
+    "processing": "처리 중...",
+    "currentPlan": "현재 플랜",
+    "manage": "구독 관리",
+    "cancel": "구독 취소",
+    "confirmCancel": "정말로 구독을 취소하시겠습니까? 현재 결제 기간이 끝날 때까지 Pro 기능을 계속 사용할 수 있습니다.",
+    "status": {
+      "title": "구독 상태",
+      "noSubscription": "현재 활성 구독이 없습니다",
+      "active": "활성",
+      "cancelled": "취소됨",
+      "pastDue": "연체",
+      "unpaid": "미결제",
+      "inactive": "비활성",
+      "plan": "플랜",
+      "price": "가격",
+      "renewsOn": "갱신일",
+      "endsOn": "종료일",
+      "cancelledNotice": "구독이 취소되었습니다. 현재 결제 기간이 끝날 때까지 Pro 기능을 계속 사용할 수 있습니다."
+    },
+    "freePlan": {
+      "title": "무료 플랜",
+      "description": "SonnetryAI의 기본 기능을 무료로 사용하세요",
+      "ghostText": "Ghost Text",
+      "ghostTextLimit": "일일 50회 제한",
+      "aiChat": "AI 채팅",
+      "aiChatLimit": "일일 10회 제한",
+      "smartImport": "Smart Import",
+      "smartImportLimit": "일일 1회 제한"
+    },
+    "success": {
+      "title": "구독 완료!",
+      "description": "SonnetryAI Pro에 오신 것을 환영합니다",
+      "verifying": "결제 확인 중",
+      "verifyingDescription": "결제 정보를 확인하고 있습니다. 잠시만 기다려주세요.",
+      "errorTitle": "결제 확인 오류",
+      "noPaymentInfo": "결제 정보를 찾을 수 없습니다",
+      "verificationFailed": "구독 확인에 실패했습니다",
+      "verificationError": "구독 확인 중 오류가 발생했습니다",
+      "errorHelp": "문제가 지속되면 고객 지원팀에 문의해주세요",
+      "retry": "다시 시도",
+      "viewSubscription": "구독 정보 보기",
+      "benefits": {
+        "title": "이제 다음 혜택을 이용할 수 있습니다:",
+        "unlimitedGhostText": "무제한 Ghost Text 제안",
+        "unlimitedAIChat": "무제한 AI 채팅",
+        "unlimitedSmartImport": "무제한 Smart Import",
+        "advancedAnalytics": "고급 글쓰기 분석",
+        "prioritySupport": "우선 고객 지원"
+      },
+      "nextSteps": {
+        "title": "다음 단계",
+        "step1": "대시보드로 이동하여 새 프로젝트를 만들거나 기존 원고를 가져오세요",
+        "step2": "AI 지원 글쓰기 환경에서 Ghost Text와 AI 채팅을 활용하세요",
+        "step3": "고급 분석 도구로 글쓰기 패턴과 생산성을 추적하세요"
+      },
+      "startWriting": "글쓰기 시작하기",
+      "support": "도움이 필요하시면 언제든지 연락주세요:"
+    },
+    "errors": {
+      "loadFailed": "구독 정보를 불러오는데 실패했습니다",
+      "checkoutFailed": "결제 페이지 생성에 실패했습니다",
+      "cancelFailed": "구독 취소에 실패했습니다"
+    },
+    "faq": {
+      "title": "자주 묻는 질문",
+      "q1": {
+        "question": "언제든지 구독을 취소할 수 있나요?",
+        "answer": "네, 언제든지 구독을 취소할 수 있습니다. 현재 결제 기간이 끝날 때까지 Pro 기능을 계속 사용할 수 있으며, 그 후 자동으로 무료 플랜으로 전환됩니다."
+      },
+      "q2": {
+        "question": "결제는 어떻게 처리되나요?",
+        "answer": "모든 결제는 Lemon Squeezy를 통해 안전하게 처리됩니다. 주요 신용카드와 PayPal을 지원하며, 결제 정보는 암호화되어 보호됩니다."
+      },
+      "q3": {
+        "question": "무료 플랜에서는 어떤 제한이 있나요?",
+        "answer": "무료 플랜에서는 Ghost Text 일일 50회, AI 채팅 일일 10회, Smart Import 일일 1회로 제한됩니다. Pro 플랜에서는 모든 기능을 무제한으로 사용할 수 있습니다."
+      },
+      "q4": {
+        "question": "환불 정책은 어떻게 되나요?",
+        "answer": "구독 후 7일 이내에 취소하시면 전액 환불해드립니다. 그 이후에는 현재 결제 기간이 끝날 때까지 서비스를 이용하실 수 있습니다."
+      }
+    }
+  },
+  "ai": {
+    "quality": {
+      "title": "AI 응답 품질 설정",
+      "responseLength": "응답 길이",
+      "creativityLevel": "창의성 수준",
+      "genreSpecialization": "장르 특화",
+      "userPreferences": "사용자 선호도",
+      "formalityLevel": "어조",
+      "includeExamples": "구체적인 예시 포함",
+      "includeExplanations": "조언의 이유 설명",
+      "preferActionableAdvice": "실행 가능한 조언 우선",
+      "selectGenre": "장르를 선택하세요",
+      "length": {
+        "brief": "간단",
+        "briefDesc": "100-200자, 핵심만 간결하게",
+        "detailed": "상세",
+        "detailedDesc": "300-600자, 구체적인 설명 포함",
+        "comprehensive": "매우 상세",
+        "comprehensiveDesc": "600자 이상, 포괄적인 분석"
+      },
+      "creativity": {
+        "conservative": "보수적",
+        "conservativeDesc": "검증된 방법, 안전한 조언",
+        "balanced": "균형",
+        "balancedDesc": "전통과 혁신의 조화",
+        "creative": "창의적",
+        "creativeDesc": "혁신적이고 독창적인 아이디어"
+      },
+      "genre": {
+        "general": "일반",
+        "fantasy": "판타지",
+        "romance": "로맨스",
+        "mystery": "미스터리",
+        "thriller": "스릴러",
+        "scifi": "SF",
+        "historical": "역사소설",
+        "literary": "문학소설",
+        "ya": "청소년소설",
+        "horror": "호러",
+        "comedy": "코미디",
+        "drama": "드라마"
+      },
+      "formality": {
+        "casual": "친근함",
+        "professional": "전문적",
+        "academic": "학술적"
+      }
+    },
+    "feedback": {
+      "helpful": "도움이 되었습니다",
+      "notHelpful": "도움이 되지 않았습니다",
+      "thankYou": "피드백 감사합니다!",
+      "improvementSuggestion": "개선 제안",
+      "placeholder": "어떤 부분이 개선되면 좋을까요? (선택사항)",
+      "skipFeedback": "건너뛰기",
+      "viewSummary": "피드백 요약 보기",
+      "satisfaction": "만족도:",
+      "recommendations": "개선 제안:"
+    }
+  },
+  "chat": {
+    "sync": {
+      "offline": "오프라인",
+      "offlineDescription": "인터넷 연결이 없습니다. 메시지는 로컬에 저장되고 연결이 복원되면 동기화됩니다.",
+      "connecting": "연결 중",
+      "connectingDescription": "실시간 연결을 설정하는 중...",
+      "connected": "연결됨",
+      "connectedDescription": "실시간 동기화 활성화됨",
+      "neverSynced": "동기화된 적 없음",
+      "justNow": "방금 전",
+      "minutesAgo": "{{count}}분 전",
+      "hoursAgo": "{{count}}시간 전",
+      "connectionDetails": "연결 세부사항",
+      "status": "상태",
+      "activeUsers": "활성 사용자",
+      "quality": "품질",
+      "lastSync": "마지막 동기화",
+      "currentlyTyping": "현재 입력 중",
+      "usersTyping": "{{count}}명이 입력 중",
+      "someoneTyping": "누군가 입력 중...",
+      "multipleTyping": "{{count}}명이 입력 중...",
+      "offlineMessages": "오프라인 메시지",
+      "offlineMessagesCount": "{{count}}개 메시지 동기화 대기 중",
+      "syncNow": "지금 동기화",
+      "clear": "지우기",
+      "conflicts": "충돌",
+      "conflictsResolved": "{{count}}개 충돌 해결됨",
+      "syncing": "동기화 중",
+      "syncingMessages": "오프라인 메시지 동기화 중..."
+    }
+  },
+  "accessibility": {
+    "settings": {
+      "title": "접근성 설정",
+      "description": "화면 표시 및 키보드 탐색 옵션을 조정하세요."
+    },
+    "visual": {
+      "title": "시각적 설정",
+      "description": "화면 표시 및 대비 설정을 조정합니다."
+    },
+    "highContrast": {
+      "label": "고대비 모드",
+      "description": "텍스트와 배경의 대비를 높여 가독성을 향상시킵니다."
+    },
+    "fontSize": {
+      "label": "글꼴 크기",
+      "description": "인터페이스 전체의 글꼴 크기를 조정합니다.",
+      "small": "작게 (14px)",
+      "medium": "보통 (16px)",
+      "large": "크게 (18px)",
+      "extraLarge": "매우 크게 (20px)"
+    },
+    "reducedMotion": {
+      "label": "애니메이션 줄이기",
+      "description": "화면 전환 및 애니메이션 효과를 최소화합니다."
+    },
+    "screenReader": {
+      "title": "스크린 리더 설정",
+      "description": "스크린 리더 사용자를 위한 추가 기능을 활성화합니다."
+    },
+    "screenReaderMode": {
+      "label": "스크린 리더 모드",
+      "description": "스크린 리더 사용에 최적화된 인터페이스를 제공합니다."
+    },
+    "shortcuts": {
+      "title": "키보드 단축키",
+      "description": "주요 기능에 대한 키보드 단축키입니다."
+    },
+    "inputFocused": "입력창에 포커스되었습니다.",
+    "chatCleared": "채팅이 지워졌습니다.",
+    "streamingCancelled": "응답 생성이 취소되었습니다.",
+    "settingsOpened": "접근성 설정이 열렸습니다.",
+    "userMessage": "사용자 메시지",
+    "aiMessage": "AI 응답",
+    "newAiResponse": "AI가 새로운 응답을 보냈습니다.",
+    "messageContent": {
+      "user": "사용자가 보낸 메시지 내용",
+      "ai": "AI가 보낸 응답 내용"
+    },
+    "messageMetadata": "메시지 메타데이터",
+    "tokensUsed": "사용된 토큰 수",
+    "processingTime": "처리 시간",
+    "messageActions": "메시지 액션",
+    "actionExecuted": "액션이 실행되었습니다",
+    "actionHelp": "이 액션을 실행하려면 Enter 키를 누르세요.",
+    "chatInput": {
+      "label": "AI와 대화하기 위한 메시지 입력",
+      "help": "Enter 키로 메시지 전송, Ctrl+Enter로도 전송 가능, Escape로 취소"
+    },
+    "generating": "AI가 응답을 생성하고 있습니다...",
+    "noSession": "세션이 선택되지 않았습니다.",
+    "sendButton": {
+      "label": "메시지 전송",
+      "help": "Ctrl+Enter 키보드 단축키로도 전송할 수 있습니다.",
+      "generating": "응답 생성 중...",
+      "ready": "메시지 전송"
+    }
+  },
+  "shortcuts": {
+    "title": "키보드 단축키",
+    "description": "키보드만으로 모든 기능을 사용할 수 있습니다.",
+    "alwaysAvailable": "항상 사용 가능",
+    "category": {
+      "chat": "AI 채팅",
+      "editor": "에디터",
+      "navigation": "탐색",
+      "general": "일반"
+    },
+    "general": {
+      "description": "어디서나 사용할 수 있는 기본 단축키입니다."
+    },
+    "help": {
+      "toggle": "도움말 표시/숨기기"
+    },
+    "accessibility": {
+      "settings": "접근성 설정"
+    },
+    "language": {
+      "toggle": "언어 전환"
+    },
+    "sendMessage": "메시지 전송",
+    "focusInput": "입력창 포커스",
+    "clearChat": "채팅 지우기",
+    "accessibilitySettings": "접근성 설정",
+    "cancelStreaming": "응답 생성 취소",
+    "navigation": {
+      "title": "키보드 탐색 팁",
+      "tab": "다음 요소로 이동",
+      "shiftTab": "이전 요소로 이동",
+      "enter": "버튼 클릭 또는 링크 활성화",
+      "space": "체크박스 토글 또는 버튼 클릭",
+      "escape": "대화상자 닫기 또는 취소",
+      "arrows": "메뉴 또는 목록에서 항목 선택"
+    },
+    "screenReader": {
+      "title": "스크린 리더 사용자를 위한 팁",
+      "tip1": "• 새로운 AI 응답이 도착하면 자동으로 알림이 제공됩니다.",
+      "tip2": "• 채팅 메시지는 시간순으로 탐색할 수 있습니다.",
+      "tip3": "• 모든 버튼과 입력 필드에는 적절한 라벨이 제공됩니다.",
+      "tip4": "• 로딩 상태와 오류 메시지가 음성으로 안내됩니다."
     }
   }
 }

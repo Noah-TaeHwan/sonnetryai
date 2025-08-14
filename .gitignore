@@ -7,3 +7,9 @@
 
 # YoYo AI version control directory
 .yoyo/
+
+# Reports and logs
+/reports/
+*.log
+package.json.backup.*
+LICENSE-THIRD-PARTY.md

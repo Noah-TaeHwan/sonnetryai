@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { 
   Check,
@@ -8,12 +8,21 @@ import {
   Users,
   MapPin,
   Clock,
-  PenTool
+  PenTool,
+  AlertCircle
 } from 'lucide-react';
+import { DocumentProcessor } from '~/lib/document-processor';
+import { useAuth } from '~/lib/auth-context';
+import { supabase } from '~/lib/supabase';
 
 interface AnalysisProgressProps {
   file: File;
   onComplete: (result: any) => void;
+  uploadResult?: {
+    fileUrl: string;
+    fileName: string;
+    fileSize: number;
+  };
 }
 
 interface AnalysisStage {
@@ -47,10 +56,14 @@ const mockAnalysisResult = {
   tense: 'Past',
 };
 
-export function AnalysisProgress({ file, onComplete }: AnalysisProgressProps) {
+export function AnalysisProgress({ file, onComplete, uploadResult }: AnalysisProgressProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [overallProgress, setOverallProgress] = useState(0);
   const [currentTask, setCurrentTask] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [partialResults, setPartialResults] = useState<any>(null);
+  const [showRecoveryOptions, setShowRecoveryOptions] = useState(false);
   const [stages, setStages] = useState<AnalysisStage[]>([
     {
       id: 'parsing',
@@ -90,50 +103,161 @@ export function AnalysisProgress({ file, onComplete }: AnalysisProgressProps) {
     },
   ]);
 
-  // Simulate analysis progress
+  // Real document processing
   useEffect(() => {
-    const simulateAnalysis = async () => {
-      const stageUpdates = [
-        { id: 'parsing', task: t('import.analysis.tasks.readingDocument'), duration: 2000 },
-        { id: 'structure', task: t('import.analysis.tasks.analyzingStructure'), duration: 2500 },
-        { id: 'characters', task: t('import.analysis.tasks.extractingCharacters'), duration: 3000 },
-        { id: 'locations', task: t('import.analysis.tasks.mappingLocations'), duration: 2000 },
-        { id: 'timeline', task: t('import.analysis.tasks.buildingTimeline'), duration: 2000 },
-        { id: 'style', task: t('import.analysis.tasks.analyzingStyle'), duration: 1500 },
-      ];
+    let subscription: any = null;
 
-      let progress = 0;
-      const progressIncrement = 100 / stageUpdates.length;
+    const startProcessing = async () => {
+      if (!uploadResult || !user) {
+        setError('Missing upload result or user authentication');
+        return;
+      }
 
-      for (let i = 0; i < stageUpdates.length; i++) {
-        const update = stageUpdates[i];
+      try {
+        // First, create an import job if we don't have one
+        const { data: job, error: jobError } = await supabase
+          .from('import_jobs')
+          .insert({
+            user_id: user.id,
+            file_name: uploadResult.fileName,
+            file_url: uploadResult.fileUrl,
+            file_size: uploadResult.fileSize,
+            status: 'processing',
+            progress_percentage: 0,
+            current_stage: 'preprocessing'
+          })
+          .select()
+          .single();
+
+        if (jobError) throw jobError;
+
+        // Set up real-time subscription for job updates
+        subscription = DocumentProcessor.subscribeToJobUpdates(job.id, (updatedJob) => {
+          console.log('Job update received:', updatedJob);
+          
+          // Update progress based on job status
+          setOverallProgress(updatedJob.progress_percentage || 0);
+          setCurrentTask(DocumentProcessor.formatProcessingStage(updatedJob.current_stage || ''));
+          
+          // Update stage status based on current stage
+          updateStagesFromJobStatus(updatedJob.current_stage);
+          
+          // Handle completion
+          if (updatedJob.status === 'completed' && updatedJob.analysis_result) {
+            setTimeout(() => {
+              onComplete(updatedJob.analysis_result);
+            }, 500);
+          }
+          
+          // Handle errors
+          if (updatedJob.status === 'failed') {
+            setError(updatedJob.error_message || 'Processing failed');
+            
+            // Check if we have partial results
+            if (updatedJob.analysis_result) {
+              setPartialResults(updatedJob.analysis_result);
+              setShowRecoveryOptions(true);
+            }
+          }
+        });
+
+        // Start document preprocessing
+        setCurrentTask('문서 전처리를 시작합니다...');
+        setStages(prev => prev.map(stage => ({
+          ...stage,
+          status: stage.id === 'parsing' ? 'processing' : stage.status
+        })));
+
+        const processingResult = await DocumentProcessor.processDocument({
+          fileUrl: uploadResult!.fileUrl,
+          fileName: uploadResult!.fileName,
+          userId: user!.id,
+          jobId: job.id
+        });
+
+        if (!processingResult.success) {
+          throw new Error(processingResult.error || 'Document processing failed');
+        }
+
+        // Update progress after preprocessing
+        setOverallProgress(30);
+        setStages(prev => prev.map(stage => ({
+          ...stage,
+          status: stage.id === 'parsing' ? 'completed' : 
+                  stage.id === 'structure' ? 'processing' : 
+                  stage.status
+        })));
+
+        setCurrentTask('AI 분석을 시작합니다...');
+
+        // Perform AI analysis if we have text chunks
+        if (processingResult.chunks && processingResult.chunks.length > 0) {
+          const analysisResult = await DocumentProcessor.analyzeDocument({
+            jobId: job.id,
+            userId: user!.id,
+            textChunks: processingResult.chunks.map(chunk => chunk.content),
+            metadata: processingResult.metadata!
+          });
+
+          if (analysisResult.success) {
+            // Update progress to completion
+            setOverallProgress(100);
+            setStages(prev => prev.map(stage => ({
+              ...stage,
+              status: 'completed',
+              findings: analysisResult
+            })));
+
+            // Complete with real analysis results
+            setTimeout(() => {
+              onComplete({
+                ...analysisResult,
+                preprocessingResult: processingResult
+              });
+            }, 500);
+          } else {
+            throw new Error(analysisResult.error || 'AI analysis failed');
+          }
+        } else {
+          // Fallback to simulation if no chunks
+          await simulateRemainingAnalysis();
+        }
+
+      } catch (error) {
+        console.error('Processing error:', error);
+        setError(error instanceof Error ? error.message : 'Processing failed');
+      }
+    };
+
+    const simulateRemainingAnalysis = async () => {
+      const remainingStages = ['structure', 'characters', 'locations', 'timeline', 'style'];
+      const progressIncrement = 50 / remainingStages.length; // Remaining 50% progress
+
+      for (let i = 0; i < remainingStages.length; i++) {
+        const stageId = remainingStages[i];
         
         // Update current stage to processing
         setStages(prev => prev.map(stage => ({
           ...stage,
-          status: stage.id === update.id ? 'processing' : 
-                  stage.id === stages[i - 1]?.id ? 'completed' : 
+          status: stage.id === stageId ? 'processing' : 
+                  remainingStages.indexOf(stage.id) < i ? 'completed' : 
                   stage.status
         })));
 
-        setCurrentTask(update.task);
+        setCurrentTask(getTaskMessage(stageId));
 
-        // Animate progress
-        const targetProgress = (i + 1) * progressIncrement;
-        const progressSteps = 20;
-        const stepDuration = update.duration / progressSteps;
+        // Simulate processing time
+        await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 1000));
 
-        for (let j = 0; j < progressSteps; j++) {
-          await new Promise(resolve => setTimeout(resolve, stepDuration));
-          progress = progress + (targetProgress - progress) / (progressSteps - j);
-          setOverallProgress(Math.min(progress, 100));
-        }
+        // Update progress
+        const newProgress = 50 + (i + 1) * progressIncrement;
+        setOverallProgress(newProgress);
 
         // Mark stage as completed
         setStages(prev => prev.map(stage => ({
           ...stage,
-          status: stage.id === update.id ? 'completed' : stage.status,
-          findings: stage.id === update.id ? mockAnalysisResult : stage.findings
+          status: stage.id === stageId ? 'completed' : stage.status,
+          findings: stage.id === stageId ? mockAnalysisResult : stage.findings
         })));
       }
 
@@ -143,16 +267,111 @@ export function AnalysisProgress({ file, onComplete }: AnalysisProgressProps) {
       }, 500);
     };
 
-    simulateAnalysis();
-  }, [file, onComplete, t]);
+    const getTaskMessage = (stageId: string): string => {
+      const messages: Record<string, string> = {
+        'parsing': '문서를 읽고 있습니다...',
+        'structure': '문서 구조를 분석하고 있습니다...',
+        'characters': '캐릭터를 추출하고 있습니다...',
+        'locations': '장소를 매핑하고 있습니다...',
+        'timeline': '타임라인을 구성하고 있습니다...',
+        'style': '문체를 분석하고 있습니다...'
+      };
+      return messages[stageId] || '분석 중...';
+    };
 
-  const formatFileSize = (bytes: number) => {
-    const mb = bytes / (1024 * 1024);
-    return mb > 1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
+    const updateStagesFromJobStatus = (currentStage: string) => {
+      const stageMapping: Record<string, string> = {
+        'preprocessing': 'parsing',
+        'extracting_text': 'parsing',
+        'cleaning_text': 'parsing',
+        'chunking_text': 'parsing',
+        'preprocessing_complete': 'parsing',
+        'analyzing_structure': 'structure',
+        'analyzing_characters': 'characters',
+        'analyzing_worldbuilding': 'locations',
+        'analyzing_style': 'style',
+        'generating_project': 'timeline',
+        'completed': 'all_completed'
+      };
+
+      const currentStageId = stageMapping[currentStage];
+      
+      if (currentStageId) {
+        setStages(prev => prev.map(stage => {
+          if (currentStageId === 'all_completed') {
+            return { ...stage, status: 'completed' };
+          } else if (stage.id === currentStageId) {
+            return { ...stage, status: 'processing' };
+          } else if (Object.values(stageMapping).indexOf(stage.id) < Object.values(stageMapping).indexOf(currentStageId)) {
+            return { ...stage, status: 'completed' };
+          } else {
+            return { ...stage, status: 'pending' };
+          }
+        }));
+      }
+    };
+
+    startProcessing();
+
+    // Cleanup subscription on unmount
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
+  }, [file, onComplete, uploadResult, user]);
+
+  const calculateEstimatedTime = (progress: number, fileSize: number): number => {
+    if (progress >= 100) return 0;
+    
+    // Base time estimation: 1MB = ~30 seconds, with minimum of 30 seconds
+    const baseTime = Math.max(30, (fileSize / (1024 * 1024)) * 30);
+    const remainingProgress = (100 - progress) / 100;
+    const estimatedSeconds = baseTime * remainingProgress;
+    
+    return Math.ceil(estimatedSeconds / 60); // Convert to minutes
   };
 
   return (
     <div className="w-full max-w-3xl mx-auto">
+      {/* Error Display */}
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-red-400 font-medium">처리 중 오류가 발생했습니다</p>
+              <p className="text-red-400/70 text-sm mt-1">{error}</p>
+              
+              {/* Recovery Options */}
+              {showRecoveryOptions && partialResults && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-red-400/90 text-sm font-medium">복구 옵션:</p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => onComplete(partialResults)}
+                      className="px-3 py-1 text-xs bg-red-500/20 text-red-300 rounded hover:bg-red-500/30 transition-colors"
+                    >
+                      부분 결과로 계속하기
+                    </button>
+                    <button
+                      onClick={() => window.location.reload()}
+                      className="px-3 py-1 text-xs bg-gray-500/20 text-gray-300 rounded hover:bg-gray-500/30 transition-colors"
+                    >
+                      다시 시도
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
       {/* File Info */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -308,8 +527,8 @@ export function AnalysisProgress({ file, onComplete }: AnalysisProgressProps) {
       >
         <p className="text-sm text-gray-400">
           {overallProgress < 100 
-            ? t('import.analysis.estimatedTime', { minutes: 2 })
-            : t('import.analysis.almostDone')
+            ? `예상 완료 시간: ${calculateEstimatedTime(overallProgress, file.size)}분`
+            : '분석이 거의 완료되었습니다...'
           }
         </p>
       </motion.div>

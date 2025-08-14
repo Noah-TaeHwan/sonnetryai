@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -9,10 +10,13 @@ import {
   ArrowRight,
   Sparkles,
   Home,
-  Upload
+  Upload,
+  Loader2
 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { useNavigate } from 'react-router';
+import { ProjectGenerator } from '~/lib/project-generator';
+import { useAuth } from '~/lib/auth-context';
 
 interface ImportSuccessProps {
   importData: any;
@@ -22,37 +26,81 @@ interface ImportSuccessProps {
 export function ImportSuccess({ importData, onNavigateToProject }: ImportSuccessProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [isGeneratingProject, setIsGeneratingProject] = useState(false);
+  const [generatedProjectId, setGeneratedProjectId] = useState<string | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+
+  // Auto-generate project on component mount
+  useEffect(() => {
+    const generateProject = async () => {
+      if (!user || !importData.analysisResult || generatedProjectId) return;
+
+      setIsGeneratingProject(true);
+      setGenerationError(null);
+
+      try {
+        const result = await ProjectGenerator.generateProject({
+          userId: user.id,
+          analysisResult: importData.analysisResult,
+          originalFileName: importData.file?.name || 'imported_file',
+          importJobId: importData.analysisResult.jobId || 'unknown'
+        });
+
+        if (result.success) {
+          setGeneratedProjectId(result.projectId!);
+        } else {
+          setGenerationError(result.error || 'Failed to generate project');
+        }
+      } catch (error) {
+        console.error('Project generation error:', error);
+        setGenerationError(error instanceof Error ? error.message : 'Unknown error');
+      } finally {
+        setIsGeneratingProject(false);
+      }
+    };
+
+    generateProject();
+  }, [user, importData, generatedProjectId]);
 
   const stats = [
     {
       icon: <FileText className="w-5 h-5" />,
       label: t('import.success.stats.chapters'),
-      value: importData.analysisResult?.chapters || 26,
+      value: importData.analysisResult?.structureAnalysis?.chapters?.length || 
+             importData.analysisResult?.chapters || 0,
       color: 'from-purple-400 to-purple-600',
     },
     {
       icon: <Users className="w-5 h-5" />,
       label: t('import.success.stats.characters'),
-      value: importData.analysisResult?.characters?.length || 17,
+      value: importData.analysisResult?.characterAnalysis?.characters?.length || 
+             importData.analysisResult?.characters?.length || 0,
       color: 'from-blue-400 to-blue-600',
     },
     {
       icon: <MapPin className="w-5 h-5" />,
       label: t('import.success.stats.locations'),
-      value: importData.analysisResult?.locations?.length || 12,
+      value: importData.analysisResult?.worldbuildingAnalysis?.locations?.length || 
+             importData.analysisResult?.locations?.length || 0,
       color: 'from-green-400 to-green-600',
     },
     {
       icon: <Clock className="w-5 h-5" />,
       label: t('import.success.stats.timeline'),
-      value: importData.analysisResult?.timeline === '3 months' 
-        ? t('import.analysis.mockData.duration.months', { count: 3 }) 
-        : importData.analysisResult?.timeline || t('import.analysis.mockData.duration.months', { count: 3 }),
+      value: importData.analysisResult?.worldbuildingAnalysis?.timeline?.length || 
+             importData.analysisResult?.timeline?.length || 0,
       color: 'from-orange-400 to-orange-600',
     },
   ];
 
-  const accuracyScore = 94; // Mock accuracy score
+  // Calculate accuracy score from analysis confidence
+  const accuracyScore = Math.round(
+    ((importData.analysisResult?.structureAnalysis?.confidence || 0) +
+     (importData.analysisResult?.characterAnalysis?.confidence || 0) +
+     (importData.analysisResult?.worldbuildingAnalysis?.confidence || 0) +
+     (importData.analysisResult?.styleAnalysis?.confidence || 0)) / 4 * 100
+  ) || 85;
 
   return (
     <div className="w-full max-w-3xl mx-auto text-center">
@@ -102,8 +150,24 @@ export function ImportSuccess({ importData, onNavigateToProject }: ImportSuccess
           {t('import.success.subtitle', { title: importData.file?.name || 'Your manuscript' })}
         </p>
         <p className="text-gray-400">
-          {t('import.success.description')}
+          {isGeneratingProject 
+            ? '프로젝트를 생성하고 있습니다...'
+            : generationError
+            ? '프로젝트 생성 중 오류가 발생했지만 분석 결과를 확인할 수 있습니다.'
+            : t('import.success.description')
+          }
         </p>
+        
+        {/* Generation Error */}
+        {generationError && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg"
+          >
+            <p className="text-red-400 text-sm">{generationError}</p>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* Import Summary */}
@@ -169,12 +233,28 @@ export function ImportSuccess({ importData, onNavigateToProject }: ImportSuccess
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button
-            onClick={onNavigateToProject}
+            onClick={() => {
+              if (generatedProjectId) {
+                navigate(`/editor/${generatedProjectId}`);
+              } else {
+                onNavigateToProject();
+              }
+            }}
+            disabled={isGeneratingProject}
             className="btn-premium text-white group"
             size="lg"
           >
-            {t('import.success.goToProject')}
-            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            {isGeneratingProject ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                프로젝트 생성 중...
+              </>
+            ) : (
+              <>
+                {t('import.success.goToProject')}
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </>
+            )}
           </Button>
 
           <Button

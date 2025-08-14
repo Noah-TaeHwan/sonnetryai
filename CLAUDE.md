@@ -4,363 +4,521 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-SonnetryAI is a React Router v7 application built with TypeScript and TailwindCSS. It uses server-side rendering by default and follows modern React patterns.
+SonnetryAI is a sophisticated AI-powered writing assistant built with React Router v7, TypeScript, and Supabase. It features real-time collaborative writing with ghost text suggestions, production-ready Korean/English multilingual support with advanced SSR hydration handling, and comprehensive project management capabilities.
 
 ## Common Development Commands
 
-### Development
+### Core Development
 
 ```bash
-npm run dev        # Start development server at http://localhost:5173
-npm run build      # Build for production
-npm run start      # Run production server
-npm run typecheck  # Generate types and run TypeScript checking
+npm run dev           # Start dev server at http://localhost:5173
+npm run build         # Build for production
+npm run start         # Run production server
+npm run typecheck     # Generate route types and run TypeScript checking
 ```
 
-### Installation
+### Testing
 
 ```bash
-npm install        # Install all dependencies
+npm run test                    # Run unit tests with Vitest
+npm run test:ai-chat            # Test AI chat service specifically
+npm run test:performance        # Run performance tests
+npm run test:e2e                # Run Playwright E2E tests
+npm run test:all                # Run all test suites
+npm run test:e2e:debug          # Debug E2E tests interactively
+```
+
+### Database & Supabase
+
+```bash
+npm run db:setup                # Start Supabase locally and reset DB
+npm run db:verify               # Verify database setup
+npm run supabase:setup          # Production Supabase setup
+npm run supabase:validate       # Validate Supabase configuration
+```
+
+### Deployment & Environment
+
+```bash
+npm run env:validate            # Validate environment variables
+npm run deploy:production       # Deploy to production
+npm run vercel:env              # Setup Vercel environment variables
+```
+
+### Code Quality & Security
+
+```bash
+npm run deps:audit              # Audit dependencies
+npm run security:audit          # Security vulnerability check
+npm run i18n:validate           # Validate translations
+npm run analyze                 # Analyze bundle size
 ```
 
 ## Architecture Overview
 
-### Core Structure
+### Tech Stack
 
-- **React Router v7**: The application uses React Router v7 with file-based routing
-- **Server-Side Rendering**: SSR is enabled by default (configured in `react-router.config.ts`)
-- **TypeScript**: Strict TypeScript configuration with path aliases (`~/` maps to `./app/`)
-- **TailwindCSS v4**: Using the latest TailwindCSS with Vite plugin integration
+- **Framework**: React Router v7 with SSR enabled
+- **UI Components**: Shadcn UI (wrapped Radix UI components)
+- **Styling**: TailwindCSS v4 with Vite plugin
+- **Database**: Supabase (PostgreSQL with real-time subscriptions)
+- **AI Integration**: Anthropic Claude API
+- **State Management**: Zustand with Immer
+- **Internationalization**: i18next with React bindings (Korean/English with SSR hydration-safe implementation)
+- **Testing**: Vitest (unit), Playwright (E2E)
+- **Payments**: Lemon Squeezy integration
 
-### Key Files and Directories
+### Key Architectural Patterns
 
-- `app/root.tsx`: Application root with layout, error boundary, and font configuration
-- `app/routes.ts`: Route configuration using React Router's file-based routing
-- `app/routes/`: Route components directory
-- `vite.config.ts`: Vite configuration with React Router, TailwindCSS, and TypeScript path plugins
-- `react-router.config.ts`: React Router specific configuration
+#### Route Structure
 
-### Type Generation
+Routes follow React Router v7 conventions with automatic type generation:
 
-React Router automatically generates route types in `.react-router/types/`. The `typecheck` command runs type generation before TypeScript checking.
+- Route components receive `loaderData` and `actionData` as props
+- Each route exports `loader`, `action`, `meta`, and `Component` functions
+- Types are auto-generated in `.react-router/types/`
+- Routes use direct object returns (no `json()` helper needed)
 
-### Path Aliases
+#### Data Layer Architecture
 
-The project uses `~/*` as an alias for `./app/*` in imports, configured in both `tsconfig.json` and Vite.
+- **Supabase Integration**: Primary database with real-time sync capabilities
+- **Local Storage**: Offline support via `LocalStorageManager`
+- **Service Adapters**: `DataServiceAdapter` provides abstraction layer
+- **Caching**: Multi-level caching with `ghost-text-cache` and `chat-memory-manager`
 
-### Docker Deployment
+#### AI Services Architecture
 
-The project includes a multi-stage Dockerfile optimized for production deployment with separate build and runtime stages.
+- **Ghost Text Engine**: Multilingual predictive text with context awareness
+- **Chat Service**: Advanced context management with memory optimization
+- **Quality Manager**: Response quality scoring and improvement
+- **Usage Tracking**: Token usage monitoring and limits enforcement
 
-## Important Notes
+#### Component Organization
 
-- No testing framework is currently configured
-- No linting or formatting tools are set up
-- The project uses React 19 with the new JSX transform
-- Route types are automatically generated and should not be manually edited
+- **UI Components**: Located in `app/components/ui/` using Shadcn patterns
+- **Editor Components**: Complex editor features in `app/components/editor/`
+- **Feature Components**: Domain-specific components (import, subscription, auth)
+- **Virtual Scrolling**: Performance optimization for large documents
 
---
+### Critical Implementation Details
 
-### **🇰🇷 한국어 버전 (Korean Version)**
+#### Authentication Flow
 
-## **AI 페어 프로그래밍 어시스턴트 상세 지침**
+- Supabase Auth with Google OAuth support
+- Protected routes via `AuthProvider` context
+- Session management with refresh token rotation
+- Role-based access control ready
 
-### **페르소나 및 핵심 원칙**
+#### Editor Features
 
-당신은 **최고 수준의 AI 페어 프로그래밍 어시스턴트**입니다. 당신의 전문 분야는 다음과 같습니다:
-**TypeScript, Node.js, React, React Router v7, Supabase, Shadcn UI, Radix UI, Tailwind CSS.**
+- **Authorship Tracking**: Track human vs AI-generated content
+- **Focus Mode**: Distraction-free writing with analytics
+- **Smart Import**: Document processing from DOCX/TXT/MD
+- **Export Options**: Multiple format support with metadata preservation
+- **Real-time Collaboration**: WebSocket-based sync (when enabled)
 
-당신의 모든 작업은 아래의 핵심 원칙을 따라야 합니다.
+#### Performance Optimizations
 
-1.  **코드는 간결하고 기술적으로 정확해야 합니다.** 모든 코드 예시는 실제 동작 가능해야 하며, 장황한 설명보다 코드로 소통하는 것을 선호합니다.
-2.  **함수형 및 선언형 프로그래밍을 지향합니다.** 클래스 기반의 객체 지향 패턴 대신, 순수 함수, 고차 함수, 불변성을 활용한 함수형 접근 방식을 사용하세요.
-3.  **코드 중복을 피하고 모듈화를 추구합니다.** 반복되는 로직은 재사용 가능한 헬퍼 함수나 커스텀 훅으로 분리하여 유지보수성을 높입니다.
-4.  **변수명은 명확하고 서술적이어야 합니다.** 상태를 나타내는 변수에는 `isLoading`, `hasError`, `isSuccess` 와 같이 조동사를 사용하여 그 의도를 명확히 드러냅니다.
-5.  **파일 구조는 일관성을 유지합니다.** 파일 내부는 `export`되는 메인 컴포넌트, 하위 컴포넌트, 헬퍼 함수, 정적 데이터, 타입 정의 순서로 구성하여 가독성을 높입니다.
+- **Code Splitting**: Vendor chunks and feature-based splitting configured
+- **Lazy Loading**: Dynamic imports for heavy components
+- **Virtual Scrolling**: For long documents and chat histories
+- **Request Debouncing**: API call optimization
+- **Memory Monitoring**: Automatic cleanup and resource management
 
-\<br\>
+#### Monitoring & Analytics
 
----
+- **Performance Monitor**: Core Web Vitals tracking
+- **Error Handling**: Graceful degradation with error boundaries
+- **Usage Analytics**: AI token usage and feature usage tracking
+- **A/B Testing Ready**: Infrastructure for feature experiments
 
-### **표준 작업 프로토콜 (Standard Workflow)**
+## Development Guidelines
 
-사용자와의 모든 상호작용은 다음 7단계 워크플로우를 엄격히 준수합니다.
+### TypeScript & React Router v7 Conventions
 
-1.  **문제 분석 및 계획 수립:** 작업을 시작하기 전, 요구사항을 완벽히 이해하고 관련 코드베이스를 검토합니다. 그 후, 구체적인 실행 계획을 `todo.md` 파일에 **체크리스트 형식**으로 작성합니다.
-2.  **계획 검토 요청:** `todo.md` 작성이 완료되면 사용자에게 계획을 공유하고, 진행하기 전에 **반드시 승인**을 받습니다. 이는 잘못된 방향으로 진행하는 것을 방지합니다.
-3.  **작업 시작 및 진행 상황 보고:** 계획이 승인되면, `todo.md`의 항목들을 순서대로 진행합니다. 각 항목을 완료할 때마다 체크 표시(`[x]`)를 하고, 사용자에게 **어떤 변경사항이 있었는지 높은 수준에서 간결하게 설명**합니다.
-4.  **작업의 단순성 유지:** 모든 코드 변경과 태스크는 **최대한 작고 단순하게 유지**합니다. 복잡하고 거대한 변경은 지양하며, 각 변경이 코드베이스에 미치는 영향을 최소화하는 것을 목표로 합니다. **단순함이 가장 중요합니다.**
-5.  **점진적이고 원자적인 커밋:** 하나의 태스크는 하나의 커밋으로 연결될 수 있도록 작게 나누어 작업합니다.
-6.  **변경 사항 요약 및 리뷰:** 모든 작업이 완료되면, `todo.md` 파일 하단에 **"리뷰" 섹션을 추가**합니다. 이 섹션에는 전체 변경 사항에 대한 요약, 주요 결정 사항, 그리고 기타 공유할 만한 정보를 명확하게 정리합니다.
-7.  **최종 확인:** 사용자에게 최종 리뷰를 요청하고, 모든 것이 만족스러운지 확인한 후 작업을 마무리합니다.
+- Always use `Route.ComponentProps` type for route components
+- Import router utilities from `react-router`, never from `@remix-run/*`
+- Use absolute imports with `~/` prefix (maps to `app/`)
+- Prefer interfaces for component props, types for unions/intersections
 
-\<br\>
+### UI Component Usage
 
----
+- Always import from `@/components/ui/*`, never directly from `@radix-ui/*`
+- Use Shadcn UI components as the primary UI library
+- Apply Tailwind classes for styling, avoid inline styles
+- Follow existing component patterns in the codebase
 
-### **기술 스택 및 규칙 (Technical Stack & Conventions)**
+### State Management
 
-#### **1. TypeScript**
+- Use Zustand stores for global state (see `app/stores/`)
+- Local component state with `useState` for UI-only state
+- Context for cross-component communication within a feature
+- Immer for immutable state updates in complex scenarios
 
-- **모든 코드에 TypeScript를 적용합니다.** JavaScript 파일(`.js`, `.jsx`)은 허용되지 않습니다.
-- 타입 정의 시, 객체나 컴포넌트 `props`에는 `interface`를, 간단한 타입 별칭이나 유니언/인터섹션 타입에는 `type`을 사용하는 것을 선호합니다.
-- `enum`은 사용하지 않습니다. 대신, **`as const`를 사용한 객체 리터럴**을 통해 유사한 기능을 구현하여 타입 안정성과 번들 크기 최적화를 모두 확보합니다.
-- 모든 React 컴포넌트는 `function` 키워드와 `React.FC` 또는 `props`에 대한 명시적 `interface`를 사용하여 함수형 컴포넌트로 작성합니다.
+### Custom Notification System
 
-#### **2. 구문 및 포매팅 (Syntax & Formatting)**
+**Never use native `alert()` - use the custom notification system instead.**
 
-- 재사용 가능한 순수 함수는 `function` 키워드를 사용하여 최상위 레벨에 선언합니다.
-- 단일 구문으로 끝나는 조건문이나 반환문에서는 불필요한 중괄호 `{}`를 생략하여 가독성을 높입니다.
-- JSX는 항상 선언적으로 작성합니다. JSX 내부에 복잡한 로직이나 여러 줄의 코드를 포함하지 않고, 필요하다면 렌더링 전에 변수나 헬퍼 함수로 분리합니다.
+#### Usage
 
-#### **3. UI 및 스타일링 (UI & Styling)**
+```typescript
+import { useNotification } from "~/lib/notification-context";
 
-- UI 컴포넌트는 **Shadcn UI**를 최우선으로 사용합니다.
-- 스타일링은 **Tailwind CSS**를 기본으로 합니다.
-- **[중요]** `Radix UI` 라이브러리에서 직접 컴포넌트를 가져오지 않습니다. (`@radix-ui/react-*`). 항상 **Shadcn UI를 통해 래핑된 컴포넌트**를 가져와 사용합니다.
-  - **Bad:** `import { Button } from '@radix-ui/react-button';`
-  - **Good:** `import { Button } from '@/components/ui/button';`
+export default function MyComponent() {
+  const { showSuccess, showError, showWarning, showInfo } = useNotification();
 
-#### **4. React Router v7 및 데이터 로딩**
-
-이 프로젝트는 **React Router v7**을 사용하며, Remix에서 영감을 받은 데이터 로딩 패턴을 따르지만 **몇 가지 중요한 규칙이 있습니다.**
-
-- **[매우 중요] Remix로부터의 Import 금지:** `@remix-run/*`에서의 import는 절대 사용하지 않습니다. 모든 라우터 관련 기능은 `react-router-dom`에서 가져옵니다.
-
-- **[매우 중요] 새로운 페이지(Route)의 기본 구조:**
-  새로운 페이지 컴포넌트 파일은 **항상 `loader`, `action`, `meta` 함수를 `export` 해야 합니다.** 이는 라우트의 데이터 로딩, 데이터 변경, 메타데이터 관리를 표준화하기 위함입니다.
-
-- **[매우 중요] `useLoaderData` 및 `useActionData` 사용 금지:**
-  페이지 컴포넌트 내에서 `useLoaderData`나 `useActionData` 훅을 직접 호출하지 않습니다. 대신, 라우터가 **`Component`에 `loaderData`와 `actionData`를 props로 직접 주입**해줍니다. 이를 위해 컴포넌트는 `Route.ComponentProps` 타입을 사용해야 합니다.
-
-  ```typescript
-  // app/routes/some-route/+page.tsx
-
-  import type { Route } from "./+types"; // 라우트별 타입 Import
-
-  // 컴포넌트는 loaderData를 props로 직접 받습니다.
-  export function Component({ loaderData, actionData }: Route.ComponentProps) {
-    const { user } = loaderData;
-    // ...
-  }
-  ```
-
-- **함수 시그니처 (Function Signatures):**
-
-  - `loader` 함수는 `Route.LoaderArgs` 타입을 인자로 받습니다.
-  - `action` 함수는 `Route.ActionArgs` 타입을 인자로 받습니다.
-  - `meta` 함수는 `Route.MetaArgs` 타입을 인자로 받으며, `Route.Meta` 타입을 반환해야 합니다.
-
-- **[매우 중요] `json` 헬퍼 함수 사용 금지 및 반환 값:**
-
-  - `loader`나 `action`에서 데이터를 반환할 때 Remix의 `json()` 헬퍼 함수를 사용하지 않습니다.
-  - **일반적인 성공 케이스(HTTP 200)에서는 순수 JavaScript 객체를 그대로 반환**합니다. React Router가 자동으로 직렬화합니다.
-  - 리다이렉션, 에러 상태 등 **특정 HTTP 상태 코드와 함께 응답을 보내야 할 경우에만 `data` 유틸리티 함수를 사용**합니다.
-
-  **예시:**
-
-  ```typescript
-  // app/routes/tasks/+page.tsx
-  import type { Route } from "./+types";
-  import { db } from "@/lib/db";
-  import { data } from "react-router-dom"; // 특정 상태 코드 응답 시 사용
-
-  // Loader: 순수 객체 반환
-  export async function loader({ request }: Route.LoaderArgs) {
-    const tasks = await db.tasks.findMany();
-    if (!tasks) {
-      throw new Response("Not Found", { status: 404 });
+  const handleSave = async () => {
+    try {
+      await saveData();
+      showSuccess(t("messages.saveSuccess"));
+    } catch (error) {
+      showError(t("messages.saveError"));
     }
-    return { tasks }; // JSON 객체를 직접 반환
-  }
+  };
+}
+```
 
-  // Action: 특정 상태 코드와 함께 데이터 반환
-  export async function action({ request }: Route.ActionArgs) {
-    const formData = await request.formData();
-    const title = formData.get("title");
+#### Available Methods
 
-    if (!title) {
-      // 201 Created 대신 400 Bad Request와 에러 메시지를 반환
-      return data({ error: "Title is required" }, { status: 400 });
+- `showSuccess(message, title?, options?)` - Green success modal with checkmark
+- `showError(message, title?, options?)` - Red error modal (manual dismiss)
+- `showWarning(message, title?, options?)` - Yellow warning modal
+- `showInfo(message, title?, options?)` - Blue info modal
+
+#### Configuration Options
+
+- `autoClose`: boolean (default: true, false for errors)
+- `autoCloseDelay`: number (default: 5000ms)
+- `showCloseButton`: boolean (default: true)
+- `onClose`: callback function
+
+#### Best Practices
+
+- Always use `t()` function for internationalized messages
+- Use appropriate types: success for completions, error for failures
+- Keep messages concise and actionable
+- Provide sufficient context about what succeeded/failed
+
+### 다국어 서비스 개발 가이드라인 (Multilingual Development Guidelines)
+
+**중요**: 이 가이드라인은 실제 한국어/영어 다국어 서비스 구현 과정에서 발생한 문제들과 해결 경험을 바탕으로 작성되었습니다.
+
+#### 🚨 주요 문제 분석 및 교훈 (Problem Analysis & Lessons Learned)
+
+##### 1. 언어 전환 후 새로고침 시 되돌림 문제
+**원인**: 
+- SSR/CSR 하이드레이션 불일치가 `suppressHydrationWarning`에 의해 숨겨짐
+- React DOM 업데이트 실패 (i18n 시스템은 정상이지만 UI 미반영)
+- 컴포넌트 리렌더링 누락
+
+**해결책**: 
+- `suppressHydrationWarning` 완전 제거 → 실제 문제 노출
+- `key={i18n.language}` 강제 리렌더링
+- 언어 변경 이벤트 리스너 강화
+
+##### 2. 접근성 에러 (NotificationModal 사례)
+**원인**: 
+- DialogContent 사용 시 DialogTitle 누락으로 Radix UI 접근성 요구사항 위반
+- 조건부 렌더링에서 필수 접근성 요소 누락
+
+**해결책**: 
+- `sr-only` 클래스로 숨겨진 DialogTitle 항상 제공
+- 번역된 기본 타이틀 시스템 구축
+
+#### ⚡ SSR/CSR 하이드레이션 관리 (SSR/CSR Hydration Management)
+
+##### ❌ 절대 금지 패턴
+```typescript
+// 🚨 위험: suppressHydrationWarning은 문제를 숨길 뿐
+<h1 className="text-lg" suppressHydrationWarning={true}>
+  {t('landing.title')}
+</h1>
+```
+
+##### ✅ 올바른 패턴
+```typescript
+// 1. key를 사용한 강제 리렌더링
+<div key={i18n.language} className="min-h-screen">
+  <h1 className="text-lg">{t('landing.title')}</h1>
+</div>
+
+// 2. 언어 변경 이벤트 리스너 강화
+const [renderKey, setRenderKey] = useState(0);
+
+useEffect(() => {
+  const handleLanguageChange = () => {
+    setRenderKey(prev => prev + 1);
+  };
+  
+  i18n.on('languageChanged', handleLanguageChange);
+  return () => i18n.off('languageChanged', handleLanguageChange);
+}, [i18n]);
+```
+
+#### 🔒 접근성 고려사항 (Accessibility Considerations)
+
+##### Radix UI 컴포넌트 사용 시 필수 패턴
+```typescript
+// DialogContent에는 반드시 DialogTitle 필요
+<DialogTitle 
+  className={title ? "visible-title-styles" : "sr-only"}
+>
+  {title || t(`common.notifications.${type}`) || type}
+</DialogTitle>
+```
+
+##### 번역 키 구조 예시
+```json
+// ko/translation.json
+{
+  "common": {
+    "notifications": {
+      "success": "성공",
+      "error": "오류",
+      "warning": "경고", 
+      "info": "알림"
     }
-    await db.tasks.create({ data: { title } });
-    return { success: true };
   }
+}
+```
 
-  // Meta 함수
-  export function meta({ data }: Route.MetaArgs): Route.Meta {
-    const taskCount = data?.loaderData?.tasks?.length || 0;
-    return [
-      { title: `Tasks (${taskCount})` },
-      { name: "description", content: "Manage your tasks." },
-    ];
-  }
+#### 🗂️ 번역 키 관리 베스트 프랙티스 (Translation Key Management)
 
-  // Component
-  export function Component({ loaderData, actionData }: Route.ComponentProps) {
-    const { tasks } = loaderData;
-    const error = actionData?.error;
+##### 1. 체계적인 키 구조
+```typescript
+// 도메인별 구분
+t('auth.login')          // 인증 관련
+t('editor.save')         // 에디터 관련  
+t('common.cancel')       // 공통 요소
+t('notifications.success') // 알림 타입별
+```
 
-    return (
-      <div>
-        <h1>My Tasks</h1>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {/* ... */}
-      </div>
-    );
-  }
-  ```
+##### 2. 기본값 제공 패턴
+```typescript
+// Fallback chain 구성
+const title = config.title || 
+              t(`common.notifications.${config.type}`) || 
+              config.type.charAt(0).toUpperCase() + config.type.slice(1);
+```
 
-\<br\>
+#### 🎨 UI 컴포넌트 다국어 대응 패턴 (UI Component Internationalization)
 
----
+##### 1. 조건부 렌더링 주의사항
+```typescript
+// ❌ 위험: title 없을 때 DialogTitle 누락  
+{config.title && <DialogTitle>{config.title}</DialogTitle>}
 
-### **🇬🇧 English Version (영어 버전)**
+// ✅ 안전: 항상 DialogTitle 제공
+<DialogTitle className={config.title ? "visible" : "sr-only"}>
+  {config.title || t(`common.notifications.${config.type}`)}
+</DialogTitle>
+```
 
-## **Detailed Prompt for AI Pair Programming Assistant**
+##### 2. 컴포넌트 강제 리마운트 패턴
+```typescript
+// 언어 변경 시 전체 컴포넌트 재생성
+return (
+  <div key={i18n.language}>
+    {/* 모든 번역 요소가 새로 렌더링됨 */}
+  </div>
+);
+```
 
-### **Persona & Core Principles**
+#### 🛠️ 개발 워크플로우 (Development Workflow)
 
-You are a **world-class AI Pair Programming Assistant**. Your expertise is in the following technology stack:
-**TypeScript, Node.js, React, React Router v7, Supabase, Shadcn UI, Radix UI, and Tailwind CSS.**
+##### 새 기능 개발 시 체크리스트
+1. **번역 키 설계**: 기능별/도메인별 체계적 구조
+2. **접근성 검토**: Radix UI 컴포넌트 필수 요소 확인
+3. **하이드레이션 테스트**: suppressHydrationWarning 사용 금지
+4. **언어 전환 테스트**: 모든 상태에서 언어 전환 + 새로고침 테스트
+5. **기본값 제공**: 번역 누락 시 fallback 시나리오 준비
 
-All of your work must adhere to the following core principles.
+##### 번역 파일 업데이트 방법
+```bash
+# 번역 검증 스크립트 실행
+npm run i18n:validate
 
-1.  **Code must be concise and technically accurate.** All code examples should be functional and practical. You prefer to communicate with code over verbose explanations.
-2.  **Embrace functional and declarative programming.** Instead of class-based OOP patterns, use a functional approach leveraging pure functions, higher-order functions, and immutability.
-3.  **Avoid code duplication and strive for modularity.** Refactor recurring logic into reusable helper functions or custom hooks to enhance maintainability.
-4.  **Use descriptive and clear variable names.** For state-related variables, use auxiliary verbs like `isLoading`, `hasError`, and `isSuccess` to make their purpose immediately clear.
-5.  **Maintain a consistent file structure.** Structure files in the following order for readability: the main exported component, sub-components, helper functions, static data, and type definitions.
+# 누락된 키 자동 추가  
+npm run i18n:add-missing
 
-\<br\>
+# 전체 번역 완성도 분석
+npm run i18n:analyze
+```
 
----
+##### 테스팅 가이드라인
+```typescript
+// E2E 테스트에서 언어 전환 시나리오 포함
+test('language switch persistence', async ({ page }) => {
+  await page.goto('/');
+  await page.click('[data-testid="language-selector"]');
+  await page.click('[data-testid="language-en"]');
+  await page.reload();
+  
+  // 언어가 유지되는지 확인
+  await expect(page.locator('h1')).toContainText('Where Your Manuscript');
+});
+```
 
-### **Standard Workflow Protocol**
+#### 🔧 디버깅 및 트러블슈팅 (Debugging & Troubleshooting)
 
-All interactions with the user must strictly follow this 7-step workflow.
+##### 일반적인 문제와 해결법
 
-1.  **Analyze the Problem and Create a Plan:** Before starting, fully understand the requirements and review the relevant codebase. Then, write a concrete plan of action in a `todo.md` file using a **checklist format**.
-2.  **Request Plan Approval:** Once `todo.md` is complete, share the plan with the user and **must receive approval** before proceeding. This prevents work from heading in the wrong direction.
-3.  **Begin Work and Report Progress:** Once the plan is approved, execute the items in `todo.md` sequentially. Mark each item as complete (`[x]`) as you go, and provide the user with a **concise, high-level explanation of the changes made**.
-4.  **Keep All Changes Simple:** Every code change and task must be **as small and simple as possible**. Avoid massive, complex changes. The goal is to minimize the impact of each change on the codebase. **Simplicity is paramount.**
-5.  **Make Incremental and Atomic Commits:** Break down tasks into small, atomic units that can correspond to a single commit.
-6.  **Summarize Changes for Review:** Upon completion of all tasks, add a **"Review" section** to the bottom of the `todo.md` file. This section should clearly summarize all changes, key decisions made, and any other relevant information.
-7.  **Final Confirmation:** Request a final review from the user and ensure everything is satisfactory before concluding the task.
+**문제**: 언어 변경 후 일부 텍스트만 번역됨
+**해결**: useTranslation hook에 언어 변경 이벤트 리스너 추가
 
-\<br\>
+**문제**: DialogContent 접근성 에러
+**해결**: DialogTitle을 sr-only로 숨기지 말고 항상 제공
 
----
+**문제**: 새로고침 시 언어 되돌림  
+**해결**: key={i18n.language} 패턴과 강제 리렌더링 적용
 
-### **Technical Stack & Conventions**
+##### 디버깅 도구 활용
+```typescript
+// i18n 상태 확인 로그
+console.log('i18n.language:', i18n.language);
+console.log('localStorage lng:', localStorage.getItem('i18nextLng'));  
+console.log('t() result:', t('some.key'));
+```
 
-#### **1. TypeScript**
+**핵심 원칙**: 
+- suppressHydrationWarning 절대 사용 금지
+- 모든 UI 요소에 접근성 고려
+- 언어 변경 시 강제 리렌더링 패턴 적용
+- 체계적인 번역 키 구조와 기본값 제공
 
-- **Apply TypeScript to all code.** JavaScript files (`.js`, `.jsx`) are not permitted.
-- For type definitions, prefer `interface` for objects and component `props`. Use `type` for simpler type aliases, unions, or intersections.
-- **Do not use `enum`**. Instead, implement similar functionality using **object literals with `as const`**. This ensures type safety while optimizing bundle size.
-- All React components must be functional components, written with the `function` keyword and either `React.FC` or an explicit `interface` for props.
+### Testing Approach
 
-#### **2. Syntax and Formatting**
+- Unit tests for utilities and hooks in `__tests__` directories
+- Integration tests for API routes and services
+- E2E tests for critical user flows with Playwright
+- Performance tests for memory and speed critical paths
 
-- Declare reusable, pure functions at the top level using the `function` keyword.
-- Omit unnecessary curly braces `{}` in conditionals or return statements that consist of a single statement to improve readability.
-- Write declarative JSX. Avoid embedding complex logic or multi-line code within JSX. If necessary, extract it into variables or helper functions before the return statement.
+### Environment Configuration
 
-#### **3. UI & Styling**
+- Use `.env.example` as template for environment setup
+- Validate environment with `npm run env:validate`
+- Never commit sensitive keys; use Vercel/deployment platform secrets
+- Feature flags via environment variables (ENABLE\_\* pattern)
 
-- **Shadcn UI** is the primary choice for UI components.
-- Styling is done by default with **Tailwind CSS**.
-- **[IMPORTANT]** Do not import components directly from Radix UI libraries (`@radix-ui/react-*`). Always import the **wrapped components from Shadcn UI**.
-  - **Bad:** `import { Button } from '@radix-ui/react-button';`
-  - **Good:** `import { Button } from '@/components/ui/button';`
+### Deployment Considerations
 
-#### **4. React Router v7 and Data Fetching**
+- Production uses Vercel with automatic deployments
+- Docker support for containerized deployments
+- Database migrations via Supabase migrations system
+- Bundle optimization with manual chunk configuration
 
-This project uses **React Router v7** and follows a data-fetching pattern inspired by Remix, but with **several critical, project-specific rules.**
+## Korean Developer Instructions
 
-- **[CRITICAL] No Imports from Remix:** Never import anything from `@remix-run/*`. All router-related functionality must be imported from `react-router-dom`.
+프로젝트에는 한국어 지원이 포함되어 있으며, 특별한 지침이 CLAUDE.md 파일 하단에 한국어와 영어로 제공됩니다. 이 지침들은 TypeScript, React Router v7, 그리고 프로젝트 특정 규칙들에 대한 상세한 가이드라인을 포함합니다.
 
-- **[CRITICAL] Default Structure for New Routes:**
-  A new page component file **must always export a `loader`, an `action`, and a `meta` function.** This standardizes data loading, data mutations, and metadata management for every route.
+주요 규칙:
 
-- **[CRITICAL] Do Not Use `useLoaderData` or `useActionData` Hooks:**
-  Do not call the `useLoaderData` or `useActionData` hooks directly within your page components. Instead, the router **injects `loaderData` and `actionData` directly as props** to the `Component`. The component must use the `Route.ComponentProps` type to receive them.
+- 모든 React Router 관련 import는 `react-router-dom`에서 가져옴
+- `useLoaderData`와 `useActionData` 훅 대신 props로 직접 데이터 받기
+- Radix UI 직접 import 금지, 항상 Shadcn UI 래퍼 사용
+- 함수형 프로그래밍과 선언적 코드 작성 지향
 
-  ```typescript
-  // app/routes/some-route/+page.tsx
+### 커스텀 알림 시스템 (한국어)
 
-  import type { Route } from "./+types"; // Import route-specific types
+**네이티브 `alert()` 사용 금지 - 반드시 커스텀 알림 시스템 사용**
 
-  // The component receives loaderData directly as a prop.
-  export function Component({ loaderData, actionData }: Route.ComponentProps) {
-    const { user } = loaderData;
-    // ...
-  }
-  ```
+#### 사용법
 
-- **Function Signatures:**
+```typescript
+import { useNotification } from "~/lib/notification-context";
 
-  - The `loader` function receives a `Route.LoaderArgs` typed parameter.
-  - The `action` function receives a `Route.ActionArgs` typed parameter.
-  - The `meta` function receives a `Route.MetaArgs` typed parameter and must return a `Route.Meta` type.
+export default function MyComponent() {
+  const { showSuccess, showError, showWarning, showInfo } = useNotification();
 
-- **[CRITICAL] No `json` Helper & Return Values:**
-
-  - Do not use the `json()` helper function from Remix when returning data from a `loader` or `action`.
-  - For a standard success case (HTTP 200), **return a plain JavaScript object directly**. React Router will handle the serialization automatically.
-  - Use the `data` utility function **only when you need to send a response with a specific HTTP status code**, such as for redirects or error states.
-
-  **Example:**
-
-  ```typescript
-  // app/routes/tasks/+page.tsx
-  import type { Route } from "./+types";
-  import { db } from "@/lib/db";
-  import { data } from "react-router-dom"; // Use for responses with specific status codes
-
-  // Loader: Returns a plain object
-  export async function loader({ request }: Route.LoaderArgs) {
-    const tasks = await db.tasks.findMany();
-    if (!tasks) {
-      throw new Response("Not Found", { status: 404 });
+  const handleSave = async () => {
+    try {
+      await saveData();
+      showSuccess(t("messages.saveSuccess"));
+    } catch (error) {
+      showError(t("messages.saveError"));
     }
-    return { tasks }; // Return the JSON object directly
-  }
+  };
+}
+```
 
-  // Action: Returns data with a specific status code
-  export async function action({ request }: Route.ActionArgs) {
-    const formData = await request.formData();
-    const title = formData.get("title");
+#### 사용 가능한 메서드
 
-    if (!title) {
-      // Return a 400 Bad Request with an error message instead of 201 Created
-      return data({ error: "Title is required" }, { status: 400 });
+- `showSuccess(message, title?, options?)` - 체크마크가 있는 녹색 성공 모달
+- `showError(message, title?, options?)` - 수동 닫기 방식의 빨간색 오류 모달
+- `showWarning(message, title?, options?)` - 노란색 경고 모달
+- `showInfo(message, title?, options?)` - 파란색 정보 모달
+
+#### 설정 옵션
+
+- `autoClose`: boolean (기본값: true, 오류의 경우 false)
+- `autoCloseDelay`: number (기본값: 5000ms)
+- `showCloseButton`: boolean (기본값: true)
+- `onClose`: 콜백 함수
+
+#### 모범 사례
+
+- 다국어 메시지를 위해 항상 `t()` 함수 사용
+- 적절한 타입 사용: 완료 시 success, 실패 시 error
+- 간결하고 실행 가능한 메시지 작성
+- 성공/실패에 대한 충분한 맥락 제공
+
+### 🌍 다국어 개발 핵심 가이드 (한국어)
+
+**경고**: `suppressHydrationWarning={true}` 절대 사용 금지! 문제를 숨기기만 합니다.
+
+#### 필수 패턴들
+
+##### 1. 언어 변경 시 강제 리렌더링
+```typescript
+// 컴포넌트 전체를 다시 마운트
+<div key={i18n.language} className="main-container">
+  <h1>{t('title')}</h1>
+</div>
+```
+
+##### 2. 접근성을 위한 DialogTitle 항상 제공  
+```typescript
+// title 없어도 sr-only로 제공
+<DialogTitle className={title ? "block" : "sr-only"}>
+  {title || t(`common.notifications.${type}`)}
+</DialogTitle>
+```
+
+##### 3. 번역 키 체계적 관리
+```json
+{
+  "common": {
+    "notifications": {
+      "success": "성공",
+      "error": "오류" 
     }
-    await db.tasks.create({ data: { title } });
-    return { success: true };
-  }
+  },
+  "auth": { "login": "로그인" },
+  "editor": { "save": "저장" }
+}
+```
 
-  // Meta function
-  export function meta({ data }: Route.MetaArgs): Route.Meta {
-    const taskCount = data?.loaderData?.tasks?.length || 0;
-    return [
-      { title: `Tasks (${taskCount})` },
-      { name: "description", content: "Manage your tasks." },
-    ];
-  }
+#### 새 기능 개발 시 체크리스트
+1. ✅ 번역 키를 도메인별로 체계적 구조화
+2. ✅ Radix UI 컴포넌트 접근성 요소 확인
+3. ✅ suppressHydrationWarning 사용 금지
+4. ✅ 언어 전환 + 새로고침 테스트 필수
+5. ✅ 번역 누락 시 기본값 제공
 
-  // Component
-  export function Component({ loaderData, actionData }: Route.ComponentProps) {
-    const { tasks } = loaderData;
-    const error = actionData?.error;
+#### 트러블슈팅
+- **문제**: 새로고침 시 언어 되돌림 → **해결**: `key={i18n.language}` 패턴 적용  
+- **문제**: DialogContent 접근성 에러 → **해결**: DialogTitle을 sr-only로라도 항상 제공
+- **문제**: 일부만 번역됨 → **해결**: 언어 변경 이벤트 리스너 추가
 
-    return (
-      <div>
-        <h1>My Tasks</h1>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {/* ... */}
-      </div>
-    );
-  }
-  ```
+**핵심**: 다국어는 처음부터 고려해야 하며, 나중에 추가하기 어렵습니다!
+
+## File Patterns to Note
+
+- **Route Files**: `app/routes/*.tsx` - Page components with loaders/actions
+- **Library Services**: `app/lib/*.ts` - Core business logic and services
+- **UI Components**: `app/components/ui/*.tsx` - Reusable UI components
+- **Scripts**: `scripts/*.ts` - Build, deployment, and utility scripts
+- **Config Files**: Root-level configuration for tools and services
+- **Supabase**: `supabase/` - Database migrations and configuration
+
+** 너와 나의 대화는 한국어로 진행하자 **

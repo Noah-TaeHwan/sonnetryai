@@ -3,107 +3,159 @@ import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "~/lib/utils";
 import { getCaretCoordinates } from "~/utils/getCaretCoordinates";
+import { useAutoSave, type SaveStatus } from "~/lib/auto-save";
+import { useAuthorshipTracking } from "~/hooks/useAuthorshipTracking";
+import { GhostTextEngine, GhostTextPerformanceMonitor, type GhostTextSuggestion, type WritingContext } from "~/lib/ghost-text-engine";
+import { ghostTextService, type GhostTextServiceAdapter } from "~/lib/ghost-text-service-adapter";
+import { WritingContextAnalyzer, ActivityTracker, type DocumentContext } from "~/lib/writing-context";
 import "~/styles/ghost-text.css";
+import "~/styles/authorship.css";
 
 interface ImprovedGhostTextProps {
   value: string;
   onChange: (value: string) => void;
+  documentId?: string;
+  projectId?: string;
   placeholder?: string;
   className?: string;
+  style?: React.CSSProperties;
   ghostTextEnabled?: boolean;
+  ghostTextSensitivity?: string;
+  ghostTextLength?: string;
+  autoSave?: boolean;
+  showWordCount?: boolean;
+  onSaveStatusChange?: (status: SaveStatus) => void;
+  authorshipEnabled?: boolean;
+  // Project context for AI suggestions
+  projectData?: {
+    characters?: any[];
+    locations?: any[];
+    genre?: string;
+  };
 }
 
-// 더 현실적인 AI 제안 패턴들
-const getSmartSuggestion = (text: string, cursorPosition: number, fileType: string = 'typescript'): string => {
-  // 커서 위치 기준으로 텍스트 분석
-  const textBeforeCursor = text.substring(0, cursorPosition);
-  const textAfterCursor = text.substring(cursorPosition);
-  
-  const lines = textBeforeCursor.split('\n');
-  const currentLine = lines[lines.length - 1];
-  const previousLine = lines[lines.length - 2] || '';
-  
-  // 커서 뒤에 텍스트가 있으면 제안하지 않음 (줄 끝이 아닌 경우)
-  if (textAfterCursor && !textAfterCursor.startsWith('\n')) {
-    return '';
+// AI-powered suggestion generation using Ghost Text Engine
+const generateAISuggestion = async (
+  text: string, 
+  cursorPosition: number, 
+  projectData?: any,
+  activityTracker?: ActivityTracker
+): Promise<GhostTextSuggestion | null> => {
+  try {
+    // Create document context
+    const documentContext: DocumentContext = {
+      documentId: 'current-doc', // This would be passed from props in real usage
+      projectId: 'current-project', // This would be passed from props in real usage
+      content: text,
+      cursorPosition,
+      characters: projectData?.characters ? WritingContextAnalyzer.extractCharactersFromProject(projectData) : [],
+      locations: projectData?.locations ? WritingContextAnalyzer.extractLocationsFromProject(projectData) : [],
+      genre: projectData?.genre
+    };
+
+    // Get activity metrics
+    const activityMetrics = activityTracker?.getActivityMetrics() || {
+      typingSpeed: 30,
+      pauseDuration: 1000,
+      lastActivity: new Date(),
+      sessionDuration: 60000,
+      focusLevel: 'medium' as const,
+      deletionCount: 0
+    };
+
+    // Analyze writing context
+    const writingContext = WritingContextAnalyzer.analyzeContext(documentContext, activityMetrics);
+
+    // Generate AI suggestion
+    const ghostTextEngine = new GhostTextEngine();
+    const suggestion = await ghostTextEngine.generateSuggestion(writingContext);
+
+    return suggestion;
+  } catch (error) {
+    console.error('Failed to generate AI suggestion:', error);
+    return null;
   }
-  
-  // 코드 패턴 감지
-  const patterns: Array<[RegExp, string]> = [
-    // TypeScript/React 패턴
-    [/^import\s+{?\s*$/, 'useState, useEffect } from "react";'],
-    [/^import\s+\w+\s+from\s+["']$/, './components";'],
-    [/^export\s+function\s+(\w+)$/, '() {\n  return (\n    <div>\n      \n    </div>\n  );\n}'],
-    [/^const\s+\[(\w+),\s+set\w+\]\s*=\s*$/, 'useState("");'],
-    [/^useEffect\(\(\)\s*=>\s*{$/, '\n  // Effect logic here\n  \n  return () => {\n    // Cleanup\n  };\n}, []);'],
-    [/^if\s*\($/, 'condition) {\n  \n}'],
-    [/^function\s+(\w+)\($/, ') {\n  \n}'],
-    [/^const\s+(\w+)\s*=\s*$/, '() => {\n  \n};'],
-    [/^interface\s+(\w+)\s*{$/, '\n  id: string;\n  name: string;\n}'],
-    [/^return\s*\($/, '\n    <div className="">\n      \n    </div>\n  );'],
-    
-    // CSS 클래스 제안
-    [/className=["']$/, 'flex items-center justify-between'],
-    [/className=["']flex\s*$/, 'items-center gap-4'],
-    [/className=["']bg-$/, 'gray-900 p-4 rounded-lg'],
-    
-    // 일반적인 코드 완성
-    [/console\.$/, 'log("");'],
-    [/\.\s*$/, 'map((item) => (\n    \n  ))'],
-    [/=>\s*$/, '{\n  \n}'],
-    
-    // 한국어 주석/문서
-    [/^\/\/\s*$/, 'TODO: 구현 필요'],
-    [/^\/\*\*$/, '\n * 함수 설명\n * @param {string} param - 파라미터 설명\n * @returns {void}\n */'],
-  ];
-
-  // 패턴 매칭
-  for (const [pattern, suggestion] of patterns) {
-    if (pattern.test(currentLine)) {
-      return suggestion;
-    }
-  }
-
-  // 컨텍스트 기반 제안
-  if (currentLine.includes('async')) {
-    return ' function fetchData() {\n  try {\n    const response = await fetch("");\n    const data = await response.json();\n    return data;\n  } catch (error) {\n    console.error("Error:", error);\n  }\n}';
-  }
-
-  if (currentLine.includes('onClick')) {
-    return '={() => {\n    \n  }}';
-  }
-
-  // 자연어 기반 제안
-  const lastWords = textBeforeCursor.trim().split(/\s+/).slice(-3).join(" ").toLowerCase();
-  const naturalSuggestions: Record<string, string> = {
-    "// todo": ": Implement this feature",
-    "// fixme": ": This needs to be refactored",
-    "const user": " = {\n  id: 1,\n  name: 'John Doe',\n  email: 'john@example.com'\n};",
-    "function validate": "Email(email: string): boolean {\n  const regex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n  return regex.test(email);\n}",
-  };
-
-  for (const [pattern, completion] of Object.entries(naturalSuggestions)) {
-    if (lastWords.includes(pattern)) {
-      return completion;
-    }
-  }
-
-  return "";
 };
 
 export function ImprovedGhostText({
   value,
   onChange,
+  documentId,
+  projectId,
   placeholder,
   className,
-  ghostTextEnabled = true
+  style,
+  ghostTextEnabled = true,
+  ghostTextSensitivity = 'balanced',
+  ghostTextLength = 'medium',
+  autoSave = true,
+  showWordCount = true,
+  onSaveStatusChange,
+  authorshipEnabled = true,
+  projectData
 }: ImprovedGhostTextProps) {
   const { t } = useTranslation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [suggestion, setSuggestion] = useState("");
+  const [suggestion, setSuggestion] = useState<GhostTextSuggestion | null>(null);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [cursorCoords, setCursorCoords] = useState({ x: 0, y: 0 });
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [currentWritingContext, setCurrentWritingContext] = useState<WritingContext | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const activityTrackerRef = useRef(new ActivityTracker());
+  const ghostTextEngineRef = useRef<GhostTextEngine | null>(null);
+  
+  // Authorship tracking
+  const {
+    trackHumanInput,
+    trackAIAssisted,
+    trackPastedText
+  } = useAuthorshipTracking({ 
+    documentId: documentId || 'temp-doc', 
+    enabled: authorshipEnabled 
+  });
+
+  // Initialize Ghost Text engine
+  useEffect(() => {
+    if (ghostTextEnabled && !ghostTextEngineRef.current) {
+      // TODO: Get actual user ID from auth context
+      const userId = 'demo-user'; // This should come from authentication
+      ghostTextEngineRef.current = new GhostTextEngine(userId);
+    }
+    
+    // Update settings when they change
+    if (ghostTextEngineRef.current) {
+      ghostTextEngineRef.current.updateSettings({
+        sensitivity: ghostTextSensitivity,
+        length: ghostTextLength
+      });
+    }
+    
+    return () => {
+      // Cleanup on unmount
+      if (ghostTextEngineRef.current) {
+        ghostTextEngineRef.current.cancelAllRequests();
+      }
+    };
+  }, [ghostTextEnabled]);
+
+  // Auto-save integration (only if documentId and projectId are provided and autoSave is enabled)
+  const autoSaveHook = documentId && projectId && autoSave ? useAutoSave(
+    documentId,
+    projectId,
+    {
+      debounceMs: 2000,
+      maxRetries: 3,
+      enableOfflineMode: true
+    }
+  ) : null;
+
+  // Notify parent component of save status changes
+  useEffect(() => {
+    if (autoSaveHook && onSaveStatusChange) {
+      onSaveStatusChange(autoSaveHook.saveState.status);
+    }
+  }, [autoSaveHook?.saveState.status, onSaveStatusChange]);
 
   // 커서 위치를 정확하게 계산
   const updateCursorPosition = () => {
@@ -122,39 +174,88 @@ export function ImprovedGhostText({
     });
   };
 
-  // 제안 생성
+  // AI suggestion generation
   useEffect(() => {
-    if (!ghostTextEnabled) {
+    if (!ghostTextEnabled || !ghostTextEngineRef.current) {
       setShowSuggestion(false);
       return;
     }
 
-    // 타이핑 중에는 숨기기
+    // Hide suggestion while typing
     setShowSuggestion(false);
+    setIsGenerating(false);
     
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
 
-    // 딜레이 후 제안 표시
-    timeoutRef.current = setTimeout(() => {
-      if (textareaRef.current) {
+    // Generate suggestion after delay (300ms target)
+    timeoutRef.current = setTimeout(async () => {
+      if (textareaRef.current && value.length > 0) {
         const cursorPos = textareaRef.current.selectionStart;
-        const newSuggestion = getSmartSuggestion(value, cursorPos);
-        if (newSuggestion && value.length > 0) {
-          setSuggestion(newSuggestion);
-          setShowSuggestion(true);
-          updateCursorPosition();
+        
+        // Don't generate suggestions in the middle of words
+        const textAfterCursor = value.substring(cursorPos);
+        if (textAfterCursor && !textAfterCursor.match(/^\s/)) {
+          return;
+        }
+
+        try {
+          setIsGenerating(true);
+          
+          // Create document context
+          const documentContext: DocumentContext = {
+            documentId: documentId || 'temp-doc',
+            projectId: projectId || 'temp-project',
+            content: value,
+            cursorPosition: cursorPos,
+            characters: projectData?.characters ? WritingContextAnalyzer.extractCharactersFromProject(projectData) : [],
+            locations: projectData?.locations ? WritingContextAnalyzer.extractLocationsFromProject(projectData) : [],
+            genre: projectData?.genre
+          };
+
+          // Get activity metrics
+          const activityMetrics = activityTrackerRef.current.getActivityMetrics();
+
+          // Analyze writing context
+          const writingContext = WritingContextAnalyzer.analyzeContext(documentContext, activityMetrics);
+          
+          // Add recent suggestions to context for better continuity
+          writingContext.sessionContext.recentAcceptedSuggestions = []; // This would be maintained in component state
+
+          // Store current context for feedback recording
+          setCurrentWritingContext(writingContext);
+
+          // Generate AI suggestion
+          const aiSuggestion = await ghostTextEngineRef.current!.generateSuggestion(writingContext);
+
+          if (aiSuggestion && aiSuggestion.text.trim()) {
+            setSuggestion(aiSuggestion);
+            setShowSuggestion(true);
+            updateCursorPosition();
+            
+            // Record performance metrics
+            GhostTextPerformanceMonitor.recordSuggestionRequest(
+              Date.now() - Date.now(), // This would be calculated properly in real implementation
+              false, // Cache hit would be determined by the engine
+              0.001 // Estimated cost
+            );
+          }
+        } catch (error) {
+          console.error('Failed to generate AI suggestion:', error);
+          // Could show fallback suggestion here
+        } finally {
+          setIsGenerating(false);
         }
       }
-    }, 300); // 더 빠른 반응
+    }, 300);
 
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [value, ghostTextEnabled]);
+  }, [value, ghostTextEnabled, projectData, documentId, projectId]);
 
   // 스크롤 시 위치 업데이트
   useEffect(() => {
@@ -171,51 +272,113 @@ export function ImprovedGhostText({
     return () => textarea.removeEventListener('scroll', handleScroll);
   }, [showSuggestion]);
 
-  // Tab 키 처리
+  // Tab key handling for suggestion acceptance
   useEffect(() => {
-    if (!showSuggestion || !ghostTextEnabled) return;
+    if (!showSuggestion || !ghostTextEnabled || !suggestion) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Tab" && showSuggestion) {
+      if (e.key === "Tab" && showSuggestion && suggestion) {
         e.preventDefault();
         
         if (textareaRef.current) {
           const cursorPos = textareaRef.current.selectionStart;
           const textBefore = value.substring(0, cursorPos);
           const textAfter = value.substring(cursorPos);
-          const newValue = textBefore + suggestion + textAfter;
+          const suggestionText = suggestion.text;
+          const newValue = textBefore + suggestionText + textAfter;
           onChange(newValue);
           setShowSuggestion(false);
           
-          // 커서를 제안 텍스트 끝으로 이동
+          // Track AI-assisted authorship
+          if (authorshipEnabled) {
+            trackAIAssisted(
+              cursorPos,
+              suggestionText,
+              suggestion.model || 'claude-3.5-sonnet',
+              suggestion.prompt,
+              suggestion.confidence
+            );
+          }
+          
+          // Record user feedback (accepted)
+          if (ghostTextEngineRef.current && currentWritingContext) {
+            const suggestionId = `suggestion-${Date.now()}`;
+            ghostTextEngineRef.current.recordUserFeedback(
+              suggestionId,
+              suggestion,
+              currentWritingContext,
+              true
+            );
+          }
+          activityTrackerRef.current.recordKeystroke('insert');
+          
+          // Move cursor to end of suggestion
           setTimeout(() => {
             if (textareaRef.current) {
-              const newPosition = cursorPos + suggestion.length;
+              const newPosition = cursorPos + suggestionText.length;
               textareaRef.current.setSelectionRange(newPosition, newPosition);
               textareaRef.current.focus();
             }
           }, 0);
         }
       } else if (e.key === "Escape") {
+        if (showSuggestion && suggestion && ghostTextEngineRef.current && currentWritingContext) {
+          // Record user feedback (rejected)
+          const suggestionId = `suggestion-${Date.now()}`;
+          ghostTextEngineRef.current.recordUserFeedback(
+            suggestionId,
+            suggestion,
+            currentWritingContext,
+            false
+          );
+        }
         setShowSuggestion(false);
-      } else if (e.key === "ArrowRight" && e.ctrlKey && showSuggestion) {
-        // Ctrl+→로 단어 단위 수락 (데모용)
+      } else if (e.key === "ArrowRight" && e.ctrlKey && showSuggestion && suggestion) {
+        // Ctrl+→ for word-by-word acceptance
         e.preventDefault();
         if (textareaRef.current) {
           const cursorPos = textareaRef.current.selectionStart;
           const textBefore = value.substring(0, cursorPos);
           const textAfter = value.substring(cursorPos);
-          const firstWord = suggestion.split(/\s+/)[0] + ' ';
+          const words = suggestion.text.split(/(\s+)/);
+          const firstWord = words[0] + (words[1] || '');
           const newValue = textBefore + firstWord + textAfter;
           onChange(newValue);
           
-          const remainingSuggestion = suggestion.substring(firstWord.length);
-          setSuggestion(remainingSuggestion);
-          if (!remainingSuggestion) {
-            setShowSuggestion(false);
+          // Track AI-assisted authorship for the accepted word
+          if (authorshipEnabled) {
+            trackAIAssisted(
+              cursorPos,
+              firstWord,
+              suggestion.model || 'claude-3.5-sonnet',
+              suggestion.prompt,
+              suggestion.confidence
+            );
           }
           
-          // 커서 위치 업데이트
+          const remainingText = suggestion.text.substring(firstWord.length);
+          if (remainingText.trim()) {
+            setSuggestion({
+              ...suggestion,
+              text: remainingText
+            });
+          } else {
+            setShowSuggestion(false);
+            if (ghostTextEngineRef.current && currentWritingContext) {
+              const suggestionId = `suggestion-${Date.now()}`;
+              ghostTextEngineRef.current.recordUserFeedback(
+                suggestionId,
+                suggestion,
+                currentWritingContext,
+                true,
+                { acceptedPortion: firstWord, rejectedPortion: remainingText }
+              );
+            }
+          }
+          
+          activityTrackerRef.current.recordKeystroke('insert');
+          
+          // Update cursor position
           setTimeout(() => {
             if (textareaRef.current) {
               const newPosition = cursorPos + firstWord.length;
@@ -236,7 +399,56 @@ export function ImprovedGhostText({
       <textarea
         ref={textareaRef}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        style={{
+          fontFamily: "'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace",
+          fontSize: '14px',
+          lineHeight: '1.5',
+          minHeight: 'calc(100vh - 200px)',
+          tabSize: 2,
+          padding: '2rem', // 명시적 padding 설정
+          ...style // Merge the passed style prop, allowing it to override defaults if needed
+        }}
+        onChange={async (e) => {
+          const newValue = e.target.value;
+          const oldValue = value;
+          
+          // Track activity
+          if (newValue.length > oldValue.length) {
+            activityTrackerRef.current.recordKeystroke('insert');
+          } else if (newValue.length < oldValue.length) {
+            activityTrackerRef.current.recordKeystroke('delete');
+          }
+          
+          // Track human authorship
+          if (authorshipEnabled && newValue !== oldValue) {
+            await trackHumanInput(newValue, oldValue);
+          }
+          
+          onChange(newValue);
+          
+          // Trigger auto-save if available
+          if (autoSaveHook) {
+            autoSaveHook.handleContentChange(newValue);
+          }
+        }}
+        onKeyDown={(e) => {
+          // Handle Ctrl+S or Cmd+S for manual save
+          if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            if (autoSaveHook) {
+              autoSaveHook.forceSave();
+            }
+          }
+        }}
+        onPaste={async (e) => {
+          if (authorshipEnabled) {
+            const pastedText = e.clipboardData.getData('text');
+            if (pastedText && textareaRef.current) {
+              const startPosition = textareaRef.current.selectionStart;
+              await trackPastedText(startPosition, pastedText);
+            }
+          }
+        }}
         onKeyUp={() => {
           if (showSuggestion) {
             updateCursorPosition();
@@ -251,14 +463,6 @@ export function ImprovedGhostText({
           "w-full h-full bg-transparent text-white resize-none focus:outline-none placeholder:text-gray-500",
           className
         )}
-        style={{
-          fontFamily: "'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace",
-          fontSize: '14px',
-          lineHeight: '1.5',
-          minHeight: 'calc(100vh - 200px)',
-          tabSize: 2,
-          padding: '2rem' // 명시적 padding 설정
-        }}
         placeholder={placeholder || t("editor.startWriting")}
         spellCheck="false"
       />
@@ -281,7 +485,7 @@ export function ImprovedGhostText({
             }}
           >
             <span className="text-gray-500" style={{ opacity: 0.7 }}>
-              {suggestion.split('\n').map((line, i) => (
+              {suggestion?.text.split('\n').map((line, i) => (
                 <span key={i}>
                   {i > 0 && <br />}
                   {line}
@@ -319,16 +523,25 @@ export function ImprovedGhostText({
         )}
       </AnimatePresence>
       
-      {/* Cursor-like indicator */}
+      {/* AI Status indicator */}
       {ghostTextEnabled && (
         <div className="absolute top-4 right-4 flex items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs bg-gray-800/50 rounded px-2 py-1">
             <div className={cn(
               "w-1.5 h-1.5 rounded-full",
-              showSuggestion ? "bg-green-400 animate-pulse" : "bg-gray-600"
+              isGenerating ? "bg-blue-400 animate-pulse" : 
+              showSuggestion ? "bg-green-400" : "bg-gray-600"
             )} />
-            <span className="text-gray-400">Ghost Text</span>
+            <span className="text-gray-400">
+              {isGenerating ? "AI Thinking..." : 
+               showSuggestion ? "AI Ready" : "Ghost Text"}
+            </span>
           </div>
+          {suggestion && showSuggestion && (
+            <div className="text-xs text-gray-500 bg-gray-800/30 rounded px-2 py-1">
+              {suggestion.confidence && `${Math.round(suggestion.confidence * 100)}% confident`}
+            </div>
+          )}
         </div>
       )}
     </div>

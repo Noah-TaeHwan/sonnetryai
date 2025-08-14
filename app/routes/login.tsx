@@ -1,8 +1,10 @@
 import type { Route } from "./+types/login";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { useAuth } from "~/lib/auth-context";
+import { getAuthErrorMessage, validateEmail } from "~/lib/auth";
 import { 
   PenTool, 
   Mail, 
@@ -29,26 +31,78 @@ export async function loader({}: Route.LoaderArgs) {
 }
 
 export async function action({}: Route.ActionArgs) {
-  // TODO: Implement Supabase auth
-  return { error: "Login functionality not implemented yet" };
+  // Auth is handled on the client side
+  return {};
 }
 
 export default function LoginPage({ loaderData, actionData }: Route.ComponentProps) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { signIn, signInWithGoogle, user, loading } = useAuth();
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (!loading && user) {
+      navigate('/dashboard');
+    }
+  }, [user, loading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+    
+    // Validation
+    if (!validateEmail(email)) {
+      setError("올바른 이메일 형식이 아닙니다.");
+      return;
+    }
+    
+    if (!password) {
+      setError("비밀번호를 입력해주세요.");
+      return;
+    }
+
     setIsLoading(true);
-    // TODO: Implement actual login
-    setTimeout(() => {
+    
+    try {
+      const { error: authError } = await signIn(email, password);
+      
+      if (authError) {
+        setError(getAuthErrorMessage(authError));
+      } else {
+        // Success - user will be redirected by useEffect
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setError("로그인 중 오류가 발생했습니다.");
+    } finally {
       setIsLoading(false);
-      alert(t('errors.loginNotImplemented'));
-    }, 1000);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError("");
+    setIsLoading(true);
+    
+    try {
+      const { error: authError } = await signInWithGoogle();
+      
+      if (authError) {
+        setError(getAuthErrorMessage(authError));
+      }
+      // Google OAuth will redirect automatically
+    } catch (err) {
+      setError("Google 로그인 중 오류가 발생했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Floating shapes animation
@@ -113,7 +167,14 @@ export default function LoginPage({ loaderData, actionData }: Route.ComponentPro
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <p className="text-sm text-red-400">{error}</p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5" data-lpignore="true" data-form-type="other">
             {/* Email */}
             <div>
               <Label htmlFor="email" className="text-gray-300">
@@ -128,6 +189,9 @@ export default function LoginPage({ loaderData, actionData }: Route.ComponentPro
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('auth.emailPlaceholder')}
                   required
+                  autoComplete="email"
+                  data-lpignore="true"
+                  data-form-type="other"
                   className="pl-10 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-600 focus:border-purple-500"
                 />
               </div>
@@ -155,6 +219,9 @@ export default function LoginPage({ loaderData, actionData }: Route.ComponentPro
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t('auth.passwordPlaceholder')}
                   required
+                  autoComplete="current-password"
+                  data-lpignore="true"
+                  data-form-type="other"
                   className="pl-10 pr-10 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-600 focus:border-purple-500"
                 />
                 <button
@@ -219,8 +286,9 @@ export default function LoginPage({ loaderData, actionData }: Route.ComponentPro
             <Button
               type="button"
               variant="outline"
+              disabled={isLoading}
               className="w-full btn-outline-premium py-6 hover:text-white"
-              onClick={() => alert("Google login not implemented yet")}
+              onClick={handleGoogleLogin}
             >
               <svg className="h-5 w-5 mr-2" viewBox="0 0 24 24">
                 <path

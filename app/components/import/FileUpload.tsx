@@ -5,64 +5,46 @@ import {
   Upload, 
   FileText, 
   AlertCircle,
-  X
+  X,
+  CheckCircle,
+  Loader2
 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
+import { Progress } from '~/components/ui/progress';
+import { SmartImportService, SMART_IMPORT_CONFIG } from '~/lib/smart-import';
+import { useAuth } from '~/lib/auth-context';
+import type { UploadProgress, UploadResult } from '~/lib/smart-import';
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
+  onUploadComplete?: (result: UploadResult) => void;
 }
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ALLOWED_TYPES = {
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-  'text/plain': '.txt',
-  'text/markdown': '.md',
-};
-
-export function FileUpload({ onFileSelect }: FileUploadProps) {
+export function FileUpload({ onFileSelect, onUploadComplete }: FileUploadProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const formatFileSize = (bytes: number) => {
-    const mb = bytes / (1024 * 1024);
-    return `${mb.toFixed(1)} MB`;
-  };
-
-  const estimatePages = (file: File) => {
-    // Rough estimation: ~250 words per page, ~5 characters per word
-    const charactersPerPage = 250 * 5;
-    const estimatedPages = Math.ceil(file.size / charactersPerPage);
-    return estimatedPages;
-  };
-
-  const validateFile = (file: File): string | null => {
-    if (file.size > MAX_FILE_SIZE) {
-      return t('import.errors.fileTooLarge');
-    }
-
-    if (!Object.keys(ALLOWED_TYPES).includes(file.type)) {
-      return t('import.errors.unsupportedFormat');
-    }
-
-    return null;
-  };
-
   const handleFileSelect = useCallback((file: File) => {
-    const validationError = validateFile(file);
+    const validation = SmartImportService.validateFile(file);
     
-    if (validationError) {
-      setError(validationError);
+    if (!validation.isValid) {
+      setError(validation.error || 'Invalid file');
       setSelectedFile(null);
       return;
     }
 
     setError(null);
     setSelectedFile(file);
-  }, [t]);
+    setUploadResult(null);
+    setUploadProgress(null);
+  }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -98,14 +80,59 @@ export function FileUpload({ onFileSelect }: FileUploadProps) {
   const handleRemoveFile = () => {
     setSelectedFile(null);
     setError(null);
+    setUploadResult(null);
+    setUploadProgress(null);
+    setIsUploading(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
-  const handleStartAnalysis = () => {
-    if (selectedFile) {
-      onFileSelect(selectedFile);
+  const handleStartUpload = async () => {
+    if (!selectedFile || !user) {
+      setError('No file selected or user not authenticated');
+      return;
+    }
+
+    setIsUploading(true);
+    setError(null);
+    
+    // Show indeterminate progress for simple upload
+    setUploadProgress({ loaded: 0, total: selectedFile.size, percentage: 0 });
+
+    try {
+      // Use simple upload method for now (can switch to progress tracking later)
+      const result = await SmartImportService.uploadFileSimple(
+        selectedFile,
+        user.id
+      );
+
+      setUploadResult(result);
+      
+      if (result.success) {
+        // Update progress to 100%
+        setUploadProgress({ loaded: selectedFile.size, total: selectedFile.size, percentage: 100 });
+        
+        // Create import job record
+        await SmartImportService.createImportJob({
+          userId: user.id,
+          fileName: result.fileName!,
+          fileUrl: result.fileUrl!,
+          fileSize: result.fileSize!,
+          originalFileName: selectedFile.name
+        });
+
+        // Notify parent component
+        onUploadComplete?.(result);
+        onFileSelect(selectedFile);
+      } else {
+        setError(result.error || 'Upload failed');
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      setError(error instanceof Error ? error.message : 'Upload failed');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -152,16 +179,16 @@ export function FileUpload({ onFileSelect }: FileUploadProps) {
                 </p>
 
                 <div className="flex items-center justify-center gap-4 text-sm text-gray-500">
-                  <span>{t('import.upload.supportedFormats')}: {t('import.upload.supportedFormatsValue')}</span>
+                  <span>{t('import.upload.supportedFormats')}: .docx, .txt, .md</span>
                   <span>•</span>
-                  <span>{t('import.upload.maxSize')}: {t('import.upload.maxSizeValue')}</span>
+                  <span>{t('import.upload.maxSize')}: 50MB</span>
                 </div>
 
                 {/* Hidden file input */}
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept={Object.values(ALLOWED_TYPES).join(',')}
+                  accept={Object.values(SMART_IMPORT_CONFIG.ALLOWED_TYPES).join(',')}
                   onChange={handleInputChange}
                   className="hidden"
                 />
@@ -227,7 +254,7 @@ export function FileUpload({ onFileSelect }: FileUploadProps) {
                       {selectedFile.name}
                     </h4>
                     <p className="text-sm text-gray-400">
-                      {formatFileSize(selectedFile.size)} • {t('import.upload.estimatedPages', { count: estimatePages(selectedFile) })}
+                      {SmartImportService.formatFileSize(selectedFile.size)} • ~{SmartImportService.estimatePages(selectedFile)} pages
                     </p>
                   </div>
                 </div>
@@ -245,7 +272,7 @@ export function FileUpload({ onFileSelect }: FileUploadProps) {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-400">{t('import.upload.fileType')}</span>
-                  <span className="text-white">{ALLOWED_TYPES[selectedFile.type as keyof typeof ALLOWED_TYPES]}</span>
+                  <span className="text-white">{SmartImportService.getFileExtension(selectedFile.type)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-400">{t('import.upload.lastModified')}</span>
@@ -255,33 +282,89 @@ export function FileUpload({ onFileSelect }: FileUploadProps) {
                 </div>
               </div>
 
+              {/* Upload Progress */}
+              {isUploading && uploadProgress && (
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-400">Uploading...</span>
+                    <span className="text-white">{uploadProgress.percentage}%</span>
+                  </div>
+                  <Progress value={uploadProgress.percentage} className="h-2" />
+                  <div className="text-xs text-gray-500 text-center">
+                    {SmartImportService.formatFileSize(uploadProgress.loaded)} / {SmartImportService.formatFileSize(uploadProgress.total)}
+                  </div>
+                </div>
+              )}
+
+              {/* Upload Success */}
+              {uploadResult?.success && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-4 p-3 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center gap-3"
+                >
+                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <div>
+                    <p className="text-green-400 font-medium">Upload successful!</p>
+                    <p className="text-green-400/70 text-sm">File is ready for analysis</p>
+                  </div>
+                </motion.div>
+              )}
+
               <div className="mt-6 flex gap-3">
                 <Button
                   variant="outline"
                   onClick={handleRemoveFile}
-                  className="flex-1 border-gray-500 text-white hover:text-white bg-gray-900 hover:bg-white/10 hover:border-gray-400"
+                  disabled={isUploading}
+                  className="flex-1 border-gray-500 text-white hover:text-white bg-gray-900 hover:bg-white/10 hover:border-gray-400 disabled:opacity-50"
                 >
                   {t('import.upload.changeFile')}
                 </Button>
                 <Button
-                  onClick={handleStartAnalysis}
-                  className="flex-1 btn-premium text-white"
+                  onClick={handleStartUpload}
+                  disabled={isUploading || uploadResult?.success}
+                  className="flex-1 btn-premium text-white disabled:opacity-50"
                 >
-                  {t('import.upload.startAnalysis')} →
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : uploadResult?.success ? (
+                    <>
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Uploaded
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload File
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
 
-            {/* Ready Message */}
+            {/* Status Message */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
               className="mt-6 text-center"
             >
-              <p className="text-gray-400">
-                ✨ {t('import.upload.readyToAnalyze')}
-              </p>
+              {uploadResult?.success ? (
+                <p className="text-green-400">
+                  ✅ File uploaded successfully! Ready for AI analysis.
+                </p>
+              ) : isUploading ? (
+                <p className="text-purple-400">
+                  ⏳ Uploading to secure cloud storage...
+                </p>
+              ) : (
+                <p className="text-gray-400">
+                  📁 Click "Upload File" to begin the Smart Import process
+                </p>
+              )}
             </motion.div>
           </motion.div>
         )}

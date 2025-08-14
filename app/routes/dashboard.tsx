@@ -1,8 +1,12 @@
 import type { Route } from "./+types/dashboard";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { ProtectedRoute } from "~/components/auth/ProtectedRoute";
+import { useAuth } from "~/lib/auth-context";
+import { projectService, realtimeService } from "~/lib/database";
+import type { Project } from "~/lib/database.types";
 import { 
   Plus,
   Upload,
@@ -60,28 +64,9 @@ export function meta({}: Route.MetaArgs): Route.Meta {
 }
 
 export async function loader({}: Route.LoaderArgs) {
-  // TODO: Load user projects from Supabase
+  // Projects will be loaded client-side with authentication
   return {
-    projects: [
-      {
-        id: "1",
-        title: "The Last Kingdom",
-        genre: "Fantasy",
-        wordCount: 45230,
-        lastModified: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        coverImage: null,
-        progress: { current: 45230, target: 80000 }
-      },
-      {
-        id: "2",
-        title: "새로운 이야기",
-        genre: "Romance",
-        wordCount: 12450,
-        lastModified: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
-        coverImage: null,
-        progress: { current: 12450, target: 50000 }
-      }
-    ]
+    projects: []
   };
 }
 
@@ -111,8 +96,8 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
     }
   };
 
-  const progressPercentage = project.progress 
-    ? (project.progress.current / project.progress.target) * 100 
+  const progressPercentage = project.target_word_count 
+    ? (project.current_word_count / project.target_word_count) * 100 
     : 0;
 
   return (
@@ -137,17 +122,17 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
 
       {/* Stats */}
       <div className="flex justify-between text-sm text-gray-400 mb-3">
-        <span>{project.wordCount.toLocaleString()} {t('common.words')}</span>
-        <span>{formatRelativeTime(project.lastModified)}</span>
+        <span>{(project.current_word_count || 0).toLocaleString()} {t('common.words')}</span>
+        <span>{formatRelativeTime(new Date(project.updated_at))}</span>
       </div>
 
       {/* Progress Bar */}
-      {project.progress && (
+      {project.target_word_count && (
         <div className="w-full h-1 bg-gray-700 rounded-full overflow-hidden">
           <motion.div 
             className="h-full bg-gradient-to-r from-purple-500 to-indigo-500"
             initial={{ width: 0 }}
-            animate={{ width: `${progressPercentage}%` }}
+            animate={{ width: `${Math.min(progressPercentage, 100)}%` }}
             transition={{ duration: 0.8, ease: "easeOut" }}
           />
         </div>
@@ -301,7 +286,7 @@ function SmartImportCard() {
 }
 
 // Empty State Component
-function EmptyState() {
+function EmptyState({ onCreateProject }: { onCreateProject: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -341,7 +326,7 @@ function EmptyState() {
         <Button
           variant="outline"
           className="border-gray-500 text-white hover:text-white bg-gray-900 hover:bg-white/10 hover:border-gray-400 transition-all"
-          onClick={() => setShowNewProjectModal(true)}
+          onClick={onCreateProject}
         >
           <Plus className="mr-2 h-4 w-4" />
           {t('dashboard.newProject')}
@@ -354,7 +339,12 @@ function EmptyState() {
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { projects } = loaderData;
+  const { user, profile, signOut } = useAuth();
+  
+  // Real project data state
+  const [projects, setProjects] = useState<any[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showEditProjectModal, setShowEditProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
@@ -372,10 +362,111 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     description: ''
   });
 
-  const handleCreateProject = () => {
-    // TODO: Create project via API
-    console.log('Creating project:', newProject);
-    setShowNewProjectModal(false);
+  // Load projects when user is authenticated
+  useEffect(() => {
+    if (!user) return;
+
+    const loadProjects = async () => {
+      try {
+        setIsLoadingProjects(true);
+        setProjectsError(null);
+        const userProjects = await projectService.getUserProjects(user.id);
+        setProjects(userProjects);
+      } catch (error) {
+        console.error('Error loading projects:', error);
+        setProjectsError('프로젝트를 불러오는 중 오류가 발생했습니다.');
+      } finally {
+        setIsLoadingProjects(false);
+      }
+    };
+
+    loadProjects();
+
+    // Set up real-time subscription for project updates
+    const subscription = realtimeService.subscribeToUserProjects(user.id, (payload) => {
+      console.log('Real-time project update:', payload);
+      // Reload projects when changes occur
+      loadProjects();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [user]);
+
+  // Helper function to map UI values to database enum values
+  const mapProjectTypeToDb = (uiType: string): string => {
+    const mapping: Record<string, string> = {
+      'novel': 'novel',
+      'shortStory': 'short_story',
+      'serialNovel': 'serial',
+      'screenplay': 'screenplay',
+      'poetry': 'poetry'
+    };
+    return mapping[uiType] || uiType;
+  };
+
+  const mapGenreToDb = (uiGenre: string): string => {
+    const mapping: Record<string, string> = {
+      'fantasy': 'fantasy',
+      'romance': 'romance',
+      'action': 'action',
+      'adventure': 'adventure',
+      'mystery': 'mystery',
+      'thriller': 'thriller',
+      'scifi': 'sci_fi',
+      'horror': 'horror',
+      'comedy': 'comedy',
+      'drama': 'drama',
+      'sliceOfLife': 'slice_of_life',
+      'historical': 'historical',
+      'contemporary': 'contemporary',
+      'youngAdult': 'young_adult',
+      'isekai': 'other', // isekai maps to other since it's not in the enum
+      'xianxia': 'other', // xianxia maps to other since it's not in the enum
+      'literary': 'literary',
+      'other': 'other'
+    };
+    return mapping[uiGenre] || 'other';
+  };
+
+  const handleCreateProject = async () => {
+    if (!user) return;
+
+    try {
+      const projectData = {
+        user_id: user.id,
+        title: newProject.title,
+        description: newProject.description,
+        project_type: mapProjectTypeToDb(newProject.projectType),
+        genre: mapGenreToDb(newProject.genre),
+        target_word_count: 50000 // Default target
+      };
+
+      const createdProject = await projectService.createProject(projectData);
+      
+      if (createdProject) {
+        // Add to local state for immediate UI update
+        setProjects(prev => [createdProject, ...prev]);
+        setShowNewProjectModal(false);
+        
+        // Reset form
+        setNewProject({
+          title: '',
+          genre: '',
+          projectType: 'novel',
+          description: ''
+        });
+
+        // Navigate to the new project with a small delay to ensure state is updated
+        setTimeout(() => {
+          navigate(`/editor/${createdProject.id}`);
+        }, 100);
+      }
+    } catch (error) {
+      console.error('Error creating project:', error);
+      alert('프로젝트 생성 중 오류가 발생했습니다.');
+    }
   };
 
   const handleEditProject = (project: any) => {
@@ -384,20 +475,84 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       id: project.id,
       title: project.title,
       genre: project.genre || '',
-      projectType: 'novel', // Default since we don't have this in the mock data yet
-      description: '' // Default since we don't have this in the mock data yet
+      projectType: project.project_type || 'novel',
+      description: project.description || ''
     });
     setShowEditProjectModal(true);
   };
 
-  const handleSaveProject = () => {
-    // TODO: Update project via API
-    console.log('Updating project:', editProject);
-    setShowEditProjectModal(false);
+  const handleSaveProject = async () => {
+    if (!editProject.id) return;
+
+    try {
+      const updateData = {
+        title: editProject.title,
+        description: editProject.description,
+        project_type: editProject.projectType as any,
+        genre: editProject.genre as any
+      };
+
+      const updatedProject = await projectService.updateProject(editProject.id, updateData);
+      
+      if (updatedProject) {
+        // Update local state for immediate UI update
+        setProjects(prev => 
+          prev.map(p => p.id === editProject.id ? updatedProject : p)
+        );
+        setShowEditProjectModal(false);
+      }
+    } catch (error) {
+      console.error('Error updating project:', error);
+      alert('프로젝트 수정 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleDeleteProject = async (project: any) => {
+    if (!confirm(`"${project.title}" 프로젝트를 정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`)) {
+      return;
+    }
+
+    try {
+      const success = await projectService.deleteProject(project.id);
+      
+      if (success) {
+        // Remove from local state for immediate UI update
+        setProjects(prev => prev.filter(p => p.id !== project.id));
+      }
+    } catch (error) {
+      console.error('Error deleting project:', error);
+      alert('프로젝트 삭제 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleDuplicateProject = async (project: any) => {
+    if (!user) return;
+
+    try {
+      const duplicateData = {
+        user_id: user.id,
+        title: `${project.title} (복사본)`,
+        description: project.description,
+        project_type: project.project_type,
+        genre: project.genre,
+        target_word_count: project.target_word_count
+      };
+
+      const duplicatedProject = await projectService.createProject(duplicateData);
+      
+      if (duplicatedProject) {
+        // Add to local state for immediate UI update
+        setProjects(prev => [duplicatedProject, ...prev]);
+      }
+    } catch (error) {
+      console.error('Error duplicating project:', error);
+      alert('프로젝트 복제 중 오류가 발생했습니다.');
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900">
+    <ProtectedRoute>
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900">
       {/* Navigation Header */}
       <header className="border-b border-white/[0.08] bg-gray-950/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
@@ -461,7 +616,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-gray-900/95 backdrop-blur-lg border-gray-700 w-48">
                   <DropdownMenuLabel className="text-white">
-                    {t('common.myAccount')}
+                    <div className="flex flex-col">
+                      <span className="font-medium">{profile?.full_name || user?.email?.split('@')[0] || '사용자'}</span>
+                      <span className="text-xs text-gray-400 font-normal">{user?.email}</span>
+                    </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-gray-700" />
                   <DropdownMenuItem 
@@ -480,7 +638,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-gray-700" />
                   <DropdownMenuItem 
-                    onClick={() => navigate('/login')}
+                    onClick={async () => {
+                      await signOut();
+                      navigate('/login');
+                    }}
                     className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
@@ -524,8 +685,37 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
 
         {/* Project Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {projects.length === 0 ? (
-            <EmptyState />
+          {isLoadingProjects ? (
+            // Loading skeleton
+            <>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-white/[0.08] p-6 animate-pulse">
+                  <div className="h-4 bg-gray-700 rounded mb-4"></div>
+                  <div className="h-3 bg-gray-700 rounded mb-2"></div>
+                  <div className="h-3 bg-gray-700 rounded w-2/3"></div>
+                </div>
+              ))}
+            </>
+          ) : projectsError ? (
+            // Error state
+            <div className="col-span-full text-center py-12">
+              <div className="text-red-400 mb-4">
+                <svg className="h-12 w-12 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 18.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+              </div>
+              <p className="text-white mb-2">프로젝트를 불러올 수 없습니다</p>
+              <p className="text-gray-400 text-sm mb-4">{projectsError}</p>
+              <Button 
+                onClick={() => window.location.reload()} 
+                variant="outline"
+                className="btn-outline-premium"
+              >
+                다시 시도
+              </Button>
+            </div>
+          ) : projects.length === 0 ? (
+            <EmptyState onCreateProject={() => setShowNewProjectModal(true)} />
           ) : (
             <>
               {projects.map((project) => (
@@ -533,8 +723,8 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                   key={project.id}
                   project={project}
                   onEdit={() => handleEditProject(project)}
-                  onDuplicate={() => console.log('Duplicate', project.id)}
-                  onDelete={() => console.log('Delete', project.id)}
+                  onDuplicate={() => handleDuplicateProject(project)}
+                  onDelete={() => handleDeleteProject(project)}
                 />
               ))}
               <SmartImportCard />
@@ -780,6 +970,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </ProtectedRoute>
   );
 }

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useAuth } from "~/lib/auth-context";
+import { getAuthErrorMessage, validateEmail } from "~/lib/auth";
 import { 
   PenTool, 
   Mail, 
@@ -26,24 +28,42 @@ export async function loader({}: Route.LoaderArgs) {
 }
 
 export async function action({}: Route.ActionArgs) {
-  // TODO: Implement password reset with Supabase
-  return { success: true };
+  // Auth is handled on the client side
+  return {};
 }
 
 export default function ResetPasswordPage({ loaderData, actionData }: Route.ComponentProps) {
   const { t } = useTranslation();
+  const { resetPassword } = useAuth();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+    
+    if (!validateEmail(email)) {
+      setError("올바른 이메일 형식이 아닙니다.");
+      return;
+    }
+
     setIsLoading(true);
-    // TODO: Implement actual password reset
-    setTimeout(() => {
+    
+    try {
+      const { error: authError } = await resetPassword(email);
+      
+      if (authError) {
+        setError(getAuthErrorMessage(authError));
+      } else {
+        setIsSubmitted(true);
+      }
+    } catch (err) {
+      setError("비밀번호 재설정 중 오류가 발생했습니다.");
+    } finally {
       setIsLoading(false);
-      setIsSubmitted(true);
-    }, 1500);
+    }
   };
 
   return (
@@ -88,6 +108,13 @@ export default function ResetPasswordPage({ loaderData, actionData }: Route.Comp
                   {t('common.resetPasswordDescription')}
                 </p>
               </div>
+
+              {/* Error Message */}
+              {error && (
+                <div className="mb-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                  <p className="text-sm text-red-400">{error}</p>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Email */}

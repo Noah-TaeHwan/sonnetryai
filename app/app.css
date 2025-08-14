@@ -436,3 +436,6 @@ textarea::-webkit-scrollbar-thumb:hover,
 .custom-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(147, 51, 234, 0.25);
 }
+
+/* Import accessibility styles */
+@import "./styles/accessibility.css";

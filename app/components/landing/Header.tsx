@@ -1,15 +1,27 @@
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { PenTool, Menu, X } from 'lucide-react';
+import { PenTool, Menu, X, User, ChevronDown, Settings, LogOut } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '~/components/ui/button';
 import { LanguageSelector } from '~/components/ui/language-selector';
+import { useAuth } from '~/lib/auth-context';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 
 export function Header() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { user, profile, signOut, loading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -19,6 +31,12 @@ export function Header() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Track hydration to handle SSR/CSR language mismatches
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
 
   return (
     <motion.header
@@ -77,20 +95,86 @@ export function Header() {
             <div className="flex items-center gap-3">
               <LanguageSelector />
               
-              <Link to="/login">
-                <Button 
-                  variant="ghost" 
-                  className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
-                >
-                  {t('common.login')}
-                </Button>
-              </Link>
-              
-              <Link to="/signup">
-                <Button className="btn-premium text-white px-4 py-2">
-                  {t('common.signup')}
-                </Button>
-              </Link>
+              {!loading && user ? (
+                // Logged in user
+                <>
+                  <Link to="/dashboard">
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
+                    >
+                      {t('common.dashboard')}
+                    </Button>
+                  </Link>
+                  
+                  {/* Profile Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className="flex items-center gap-2 text-white hover:text-white hover:bg-white/10"
+                      >
+                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center">
+                          <User className="h-4 w-4 text-white" />
+                        </div>
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="bg-gray-900/95 backdrop-blur-lg border-gray-700 w-48">
+                      <DropdownMenuLabel className="text-white">
+                        <div className="flex flex-col">
+                          <span className="font-medium">{profile?.full_name || user?.email?.split('@')[0] || '사용자'}</span>
+                          <span className="text-xs text-gray-400 font-normal">{user?.email}</span>
+                        </div>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator className="bg-gray-700" />
+                      <DropdownMenuItem 
+                        onClick={() => navigate('/dashboard')}
+                        className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
+                      >
+                        <User className="mr-2 h-4 w-4" />
+                        {t('common.dashboard')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => navigate('/settings')}
+                        className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
+                      >
+                        <Settings className="mr-2 h-4 w-4" />
+                        {t('common.settings')}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="bg-gray-700" />
+                      <DropdownMenuItem 
+                        onClick={async () => {
+                          await signOut();
+                          navigate('/');
+                        }}
+                        className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                      >
+                        <LogOut className="mr-2 h-4 w-4" />
+                        {t('common.logout')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              ) : (
+                // Not logged in
+                <>
+                  <Link to="/login">
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
+                    >
+                      {t('common.login')}
+                    </Button>
+                  </Link>
+                  
+                  <Link to="/signup">
+                    <Button className="btn-premium text-white px-4 py-2">
+                      {t('common.signup')}
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -139,20 +223,49 @@ export function Header() {
             <div className="flex flex-col gap-3">
               <LanguageSelector />
               
-              <Link to="/login" className="w-full">
-                <Button 
-                  variant="outline" 
-                  className="w-full border-gray-700 text-gray-300 hover:text-white hover:bg-white/[0.05]"
-                >
-                  {t('common.login')}
-                </Button>
-              </Link>
-              
-              <Link to="/signup" className="w-full">
-                <Button className="w-full btn-premium text-white">
-                  {t('common.signup')}
-                </Button>
-              </Link>
+              {!loading && user ? (
+                // Logged in user - mobile
+                <>
+                  <Link to="/dashboard" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full border-gray-700 text-gray-300 hover:text-white hover:bg-white/[0.05]"
+                    >
+                      {t('common.dashboard')}
+                    </Button>
+                  </Link>
+                  
+                  <Button 
+                    variant="outline"
+                    className="w-full border-red-700 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                    onClick={async () => {
+                      await signOut();
+                      navigate('/');
+                      setIsMenuOpen(false);
+                    }}
+                  >
+                    {t('common.logout')}
+                  </Button>
+                </>
+              ) : (
+                // Not logged in - mobile
+                <>
+                  <Link to="/login" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full border-gray-700 text-gray-300 hover:text-white hover:bg-white/[0.05]"
+                    >
+                      {t('common.login')}
+                    </Button>
+                  </Link>
+                  
+                  <Link to="/signup" className="w-full">
+                    <Button className="w-full btn-premium text-white">
+                      {t('common.signup')}
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}

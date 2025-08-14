@@ -1,5 +1,5 @@
 import type { Route } from "./+types/_index";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -260,10 +260,9 @@ const FileUploadDemo: React.FC<FileUploadDemoProps> = ({ onFileSelect, t, i18n }
                 <div className="mt-4 p-3 bg-white/[0.03] rounded-lg">
                   <p className="text-xs text-gray-500 mb-1">{t('landing.demo.exampleSentence')}</p>
                   <p className="text-sm text-gray-300 italic">
-                    {i18n.language === 'ko' 
-                      ? <>"그녀의 눈빛은 <span className="text-purple-400">마치 별이 떨어지는 밤하늘처럼</span> 깊고 신비로웠다."</>
-                      : <>"Her gaze was <span className="text-purple-400">like a starlit night sky</span>, deep and mysterious."</>
-                    }
+                    {t('landing.demo.exampleSentenceContent', {
+                      highlight: (chunks: string) => <span className="text-purple-400">{chunks}</span>
+                    })}
                   </p>
                   <p className="text-xs text-gray-500 mt-2">→ {t('landing.demo.aiLearned')}</p>
                 </div>
@@ -285,7 +284,7 @@ const FileUploadDemo: React.FC<FileUploadDemoProps> = ({ onFileSelect, t, i18n }
               <Button 
                 className="btn-premium text-white px-8 py-3"
               >
-                {t('landing.demo.viewDetailedAnalysis')}
+                <span>{t('landing.demo.viewDetailedAnalysis')}</span>
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -332,6 +331,48 @@ const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description, del
 export default function Component({ loaderData, actionData }: Route.ComponentProps) {
   const { t, i18n } = useTranslation();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [renderKey, setRenderKey] = useState(0);
+
+  // 🔧 언어 변경 강제 리렌더링 보장
+  useEffect(() => {
+    const handleLanguageChange = () => {
+      console.log('🔧 [LANDING] Language change detected, forcing re-render');
+      setRenderKey(prev => prev + 1);
+    };
+    
+    i18n.on('languageChanged', handleLanguageChange);
+    return () => i18n.off('languageChanged', handleLanguageChange);
+  }, [i18n]);
+
+  // 🔍 실시간 번역 디버깅 - 주요 번역 키들의 실제 반환값 확인
+  useEffect(() => {
+    const timestamp = new Date().toISOString();
+    console.log(`🔍 [${timestamp}] [LANDING] ===== 번역 디버깅 =====`);
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.language:`, i18n.language);
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.languages:`, i18n.languages);
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.resolvedLanguage:`, i18n.resolvedLanguage);
+    
+    // 주요 번역 키들 테스트
+    const testKeys = [
+      'landing.heroTitle1',
+      'landing.heroTitle2', 
+      'landing.heroSubtitle',
+      'landing.demo.exampleSentenceContent',
+      'common.features',
+      'common.pricing'
+    ];
+    
+    testKeys.forEach(key => {
+      const translated = t(key);
+      console.log(`🔍 [${timestamp}] [LANDING] t('${key}'):`, `"${translated}"`);
+    });
+    
+    // i18n 리소스 로딩 상태 확인
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.hasResourceBundle('en'):`, i18n.hasResourceBundle('en'));
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.hasResourceBundle('ko'):`, i18n.hasResourceBundle('ko'));
+    console.log(`🔍 [${timestamp}] [LANDING] i18n.getResourceBundle('en'):`, i18n.getResourceBundle('en'));
+    console.log(`🔍 [${timestamp}] [LANDING] ===========================`);
+  }, [t, i18n]);
 
   const features = [
     {
@@ -365,7 +406,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900 text-white overflow-hidden relative noise-overlay">
+    <div key={i18n.language} className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-950 to-slate-900 text-white overflow-hidden relative noise-overlay">
       {/* Background gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.05] via-transparent to-pink-500/[0.05] blur-3xl" />
       
@@ -578,7 +619,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
                   size="lg" 
                   className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 text-lg font-semibold"
                 >
-                  {t('landing.demo.freeTrial')}
+                  <span>{t('landing.demo.freeTrial')}</span>
                 </Button>
               </Link>
               <Button 
@@ -587,7 +628,7 @@ export default function Component({ loaderData, actionData }: Route.ComponentPro
                 className="border-white/30 text-gray-200 bg-white/5 hover:bg-white/10 hover:text-white hover:border-white/50 px-8 py-3 text-lg transition-all duration-300"
                 onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                {t('landing.learnMore')}
+                <span>{t('landing.learnMore')}</span>
               </Button>
             </div>
           </motion.div>
