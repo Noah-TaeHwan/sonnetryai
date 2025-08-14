@@ -796,6 +796,7 @@ export class DataServiceManager {
   private currentAdapter: DataServiceAdapter;
   private supabaseAdapter: SupabaseDataAdapter;
   private localStorageAdapter: LocalStorageDataAdapter;
+  private initializationPromise: Promise<void>;
 
   constructor() {
     this.supabaseAdapter = new SupabaseDataAdapter();
@@ -804,52 +805,111 @@ export class DataServiceManager {
     // Start with local storage by default, will switch to Supabase if available
     this.currentAdapter = this.localStorageAdapter;
     
-    this.initializeAdapter();
+    // Store initialization promise to allow waiting for completion
+    this.initializationPromise = this.initializeAdapter();
   }
 
-  private async initializeAdapter() {
-    try {
-      // Try to use Supabase first
-      const healthCheck = await this.checkSupabaseHealth();
-      if (healthCheck.isHealthy) {
-        this.currentAdapter = this.supabaseAdapter;
-        console.log('Using Supabase data adapter');
-      } else {
-        console.log('Supabase not available, using local storage adapter');
+  // Public method to wait for service initialization
+  async waitForInitialization(): Promise<void> {
+    await this.initializationPromise;
+  }
+
+  private async initializeAdapter(): Promise<void> {
+    const maxRetries = 2; // Fewer retries during initialization to avoid blocking
+    let lastError: any;
+
+    console.log('🔧 Starting DataServiceManager initialization...');
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`⏳ Initialization attempt ${attempt}/${maxRetries}...`);
+        // Try to use Supabase first with retry mechanism
+        const healthCheck = await this.checkSupabaseHealth();
+        console.log(`🏥 Health check result (attempt ${attempt}):`, healthCheck);
+        
+        if (healthCheck.isHealthy) {
+          this.currentAdapter = this.supabaseAdapter;
+          console.log('✅ Successfully initialized with Supabase adapter');
+          return; // Successfully initialized, exit early
+        }
+        
+        // If health check failed, wait before retry (except on last attempt)
+        if (attempt < maxRetries) {
+          const delay = 1000 * attempt; // Linear backoff for initialization (1s, 2s)
+          if (process.env.NODE_ENV === 'development') {
+            console.log(`Supabase initialization failed (attempt ${attempt}/${maxRetries}), retrying in ${delay}ms`);
+          }
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      } catch (error) {
+        lastError = error;
+        if (attempt < maxRetries) {
+          const delay = 1000 * attempt;
+          if (process.env.NODE_ENV === 'development') {
+            console.log(`Supabase initialization error (attempt ${attempt}/${maxRetries}), retrying in ${delay}ms:`, error);
+          }
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
       }
-    } catch (error) {
-      console.log('Failed to initialize Supabase, using local storage adapter:', error);
     }
+    
+    // Fallback to local storage after all retries failed
+    console.log('⚠️  Failed to initialize Supabase after all attempts, falling back to LocalStorage');
+    console.log('❌ Last error:', lastError);
+    console.log('🗄️  Using LocalStorage adapter as fallback');
   }
 
   private async checkSupabaseHealth(): Promise<{ isHealthy: boolean }> {
     try {
-      // Simple health check - try to query profiles table
+      console.log('🏥 Running Supabase health check...');
+      // Enhanced health check with retry mechanism
       const result = await handleSupabaseCall(
         () => supabase.from('profiles').select('id').limit(1),
-        { retryAttempts: 1, timeout: 5000 }
+        { retryAttempts: 3, timeout: 8000 }
       );
       
+      console.log('🏥 Health check result:', { success: result.success, error: result.error });
       return { isHealthy: result.success };
     } catch (error) {
+      console.error('🏥 Health check exception:', error);
       return { isHealthy: false };
     }
   }
 
-  // Switch to Supabase adapter
+  // Switch to Supabase adapter with retry mechanism
   async switchToSupabase(): Promise<boolean> {
-    try {
-      const healthCheck = await this.checkSupabaseHealth();
-      if (healthCheck.isHealthy) {
-        this.currentAdapter = this.supabaseAdapter;
-        console.log('Switched to Supabase data adapter');
-        return true;
+    const maxRetries = 3;
+    let lastError: any;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const healthCheck = await this.checkSupabaseHealth();
+        if (healthCheck.isHealthy) {
+          this.currentAdapter = this.supabaseAdapter;
+          console.log('Switched to Supabase data adapter');
+          return true;
+        }
+        
+        // If health check failed but no exception, wait before retry
+        if (attempt < maxRetries) {
+          const delay = Math.min(1000 * Math.pow(2, attempt - 1), 5000); // Exponential backoff, max 5s
+          console.log(`Supabase health check failed (attempt ${attempt}/${maxRetries}), retrying in ${delay}ms`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      } catch (error) {
+        lastError = error;
+        console.error(`Failed to switch to Supabase (attempt ${attempt}/${maxRetries}):`, error);
+        
+        // Wait before retry (except on last attempt)
+        if (attempt < maxRetries) {
+          const delay = Math.min(1000 * Math.pow(2, attempt - 1), 5000);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
       }
-      return false;
-    } catch (error) {
-      console.error('Failed to switch to Supabase:', error);
-      return false;
     }
+    
+    console.error('Failed to switch to Supabase after all retry attempts:', lastError);
+    return false;
   }
 
   // Switch to local storage adapter
@@ -1061,5 +1121,9 @@ export const dataService = {
 
   switchToLocalStorage(): void {
     this.getInstance().switchToLocalStorage();
+  },
+
+  async waitForInitialization(): Promise<void> {
+    return this.getInstance().waitForInitialization();
   }
 };

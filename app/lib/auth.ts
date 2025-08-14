@@ -212,8 +212,48 @@ export const authService = {
   },
 
   // Check if user is authenticated
-  isAuthenticated(): boolean {
-    return !!supabase.auth.getUser();
+  async isAuthenticated(): Promise<boolean> {
+    const { data: { user } } = await supabase.auth.getUser();
+    return !!user;
+  },
+
+  // Validate and refresh session if needed
+  async validateSession(): Promise<{
+    isValid: boolean;
+    needsRefresh: boolean;
+    user: User | null;
+  }> {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    
+    if (!session) {
+      return { isValid: false, needsRefresh: false, user: null };
+    }
+    
+    // Check token expiration (refresh 5 minutes before expiry)
+    const expiresAt = session.expires_at ? session.expires_at * 1000 : 0;
+    const fiveMinutesInMs = 5 * 60 * 1000;
+    const needsRefresh = expiresAt > 0 && (expiresAt - Date.now() < fiveMinutesInMs);
+    
+    if (needsRefresh) {
+      const { data: { session: newSession }, error: refreshError } = await supabase.auth.refreshSession();
+      
+      if (refreshError || !newSession) {
+        console.error('Session refresh failed:', refreshError);
+        return { isValid: false, needsRefresh: true, user: null };
+      }
+      
+      return {
+        isValid: true,
+        needsRefresh: false,
+        user: newSession.user
+      };
+    }
+    
+    return {
+      isValid: true,
+      needsRefresh: false,
+      user: session.user
+    };
   },
 
   // Get auth headers for API requests
@@ -285,3 +325,106 @@ export const validatePassword = (password: string): { isValid: boolean; errors: 
     errors
   };
 };
+
+// Development tools for debugging authentication
+if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+  // Add auth debugging tools to window object
+  (window as any).__authDebug = {
+    // Check current authentication status
+    async checkStatus() {
+      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { user } } = await supabase.auth.getUser();
+      const validationResult = await authService.validateSession();
+      
+      const status = {
+        'Logged In': !!user,
+        'Session Valid': !!session,
+        'Session Needs Refresh': validationResult.needsRefresh,
+        'User ID': user?.id || 'Not logged in',
+        'Email': user?.email || 'Not logged in',
+        'Session Expires': session?.expires_at 
+          ? new Date(session.expires_at * 1000).toLocaleString()
+          : 'No session',
+        'Time Until Expiry': session?.expires_at 
+          ? `${Math.round((session.expires_at * 1000 - Date.now()) / 1000 / 60)} minutes`
+          : 'N/A'
+      };
+      
+      console.table(status);
+      return status;
+    },
+    
+    // Force refresh session
+    async refreshSession() {
+      console.log('Forcing session refresh...');
+      const { data, error } = await supabase.auth.refreshSession();
+      if (error) {
+        console.error('Refresh failed:', error);
+        return false;
+      }
+      console.log('Session refreshed successfully');
+      console.table({
+        'New Expiry': new Date(data.session!.expires_at! * 1000).toLocaleString(),
+        'Access Token': data.session!.access_token.substring(0, 20) + '...'
+      });
+      return true;
+    },
+    
+    // Get detailed session info
+    async getSessionDetails() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        console.log('No active session');
+        return null;
+      }
+      
+      const details = {
+        'Access Token': session.access_token.substring(0, 30) + '...',
+        'Refresh Token': session.refresh_token?.substring(0, 30) + '...' || 'N/A',
+        'Token Type': session.token_type,
+        'Expires At': new Date(session.expires_at! * 1000).toLocaleString(),
+        'Expires In': `${Math.round((session.expires_at! * 1000 - Date.now()) / 1000)} seconds`,
+        'Provider': session.user.app_metadata.provider || 'email',
+        'Providers': session.user.app_metadata.providers || [],
+        'Created At': new Date(session.user.created_at).toLocaleString()
+      };
+      
+      console.table(details);
+      return details;
+    },
+    
+    // Test authentication flow
+    async testAuth(email: string = 'test@example.com', password: string = 'password123') {
+      console.log('Testing authentication flow...');
+      
+      // Test sign up
+      console.log('1. Testing sign up...');
+      const signUpResult = await authService.signUp(email, password);
+      console.log('Sign up result:', signUpResult.error ? 'Failed' : 'Success', signUpResult.error?.message);
+      
+      // Test sign in
+      console.log('2. Testing sign in...');
+      const signInResult = await authService.signIn(email, password);
+      console.log('Sign in result:', signInResult.error ? 'Failed' : 'Success', signInResult.error?.message);
+      
+      // Test session validation
+      console.log('3. Testing session validation...');
+      const validationResult = await authService.validateSession();
+      console.log('Validation result:', validationResult);
+      
+      // Test sign out
+      console.log('4. Testing sign out...');
+      const signOutResult = await authService.signOut();
+      console.log('Sign out result:', signOutResult.error ? 'Failed' : 'Success');
+      
+      return {
+        signUp: !signUpResult.error,
+        signIn: !signInResult.error,
+        validation: validationResult.isValid,
+        signOut: !signOutResult.error
+      };
+    }
+  };
+  
+  // Debug tools available via window.__authDebug
+}

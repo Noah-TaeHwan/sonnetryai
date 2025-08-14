@@ -238,7 +238,16 @@
     "projectDescription": "프로젝트 설명",
     "projectDescriptionPlaceholder": "이야기의 간단한 줄거리나 컨셉을 적어주세요...",
     "editProject": "프로젝트 편집",
-    "editProjectDescription": "프로젝트 정보를 수정하세요"
+    "editProjectDescription": "프로젝트 정보를 수정하세요",
+    "errors": {
+      "createProject": "프로젝트 생성 중 오류가 발생했습니다.",
+      "updateProject": "프로젝트 수정 중 오류가 발생했습니다.",
+      "deleteProject": "프로젝트 삭제 중 오류가 발생했습니다.",
+      "duplicateProject": "프로젝트 복제 중 오류가 발생했습니다."
+    },
+    "success": {
+      "deleteProject": "프로젝트가 성공적으로 삭제되었습니다."
+    }
   },
   "genres": {
     "fantasy": "판타지",

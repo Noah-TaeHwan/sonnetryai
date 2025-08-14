@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ProtectedRoute } from "~/components/auth/ProtectedRoute";
 import { useAuth } from "~/lib/auth-context";
-import { projectService, realtimeService } from "~/lib/database";
+import { useNotification } from "~/lib/notification-context";
+import { projectService, realtimeService, serviceInfo } from "~/lib/database";
 import type { Project } from "~/lib/database.types";
 import { 
   Plus,
@@ -298,12 +299,17 @@ function EmptyState({ onCreateProject }: { onCreateProject: () => void }) {
     >
       <motion.div
         animate={{
-          y: [0, -10, 0]
+          y: [0, -8, 0]  // 움직임 범위 줄임 (10px → 8px)
         }}
         transition={{
-          duration: 4,
+          duration: 6,     // 속도 느리게 (4초 → 6초)
           repeat: Infinity,
-          ease: "easeInOut"
+          ease: "easeInOut",
+          repeatType: "reverse" // 더 부드러운 리버스 애니메이션
+        }}
+        style={{
+          willChange: "transform", // GPU 가속 힌트
+          transform: "translateZ(0)" // 3D 변환 강제로 하드웨어 가속
         }}
         className="text-6xl mb-6"
       >
@@ -340,11 +346,19 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
+  const { showError, showSuccess } = useNotification();
   
   // Real project data state
   const [projects, setProjects] = useState<any[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [projectsError, setProjectsError] = useState<string | null>(null);
+  
+  // Data adapter state
+  const [adapterInfo, setAdapterInfo] = useState<{
+    name: string;
+    isOnline: boolean;
+    supportsRealtime: boolean;
+  } | null>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showEditProjectModal, setShowEditProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
@@ -362,6 +376,45 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     description: ''
   });
 
+  // Global error handler for debugging
+  useEffect(() => {
+    const handleError = (event: ErrorEvent) => {
+      console.error('🚨 Global JavaScript Error:', {
+        message: event.message,
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+        error: event.error
+      });
+    };
+
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      console.error('🚨 Unhandled Promise Rejection:', event.reason);
+    };
+
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+
+    return () => {
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
+  }, []);
+
+  // Debug: Track modal and form state changes
+  useEffect(() => {
+    console.log('🔍 NewProject state changed:', newProject);
+    console.log('🔍 Button should be enabled:', !!(newProject.title && newProject.title.trim()));
+  }, [newProject]);
+
+  useEffect(() => {
+    console.log('🚪 Modal state changed:', { 
+      showNewProjectModal, 
+      newProjectState: newProject,
+      timestamp: new Date().toISOString()
+    });
+  }, [showNewProjectModal]);
+
   // Load projects when user is authenticated
   useEffect(() => {
     if (!user) return;
@@ -370,11 +423,28 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       try {
         setIsLoadingProjects(true);
         setProjectsError(null);
+        
+        // Wait for data service initialization to complete
+        console.log('🔄 Starting data service initialization...');
+        await serviceInfo.waitForInitialization();
+        console.log('✅ Data service initialization completed');
+        
+        // Get current adapter info and update state
+        const currentAdapterInfo = serviceInfo.getCurrentAdapter();
+        console.log('📊 Current adapter info:', currentAdapterInfo);
+        setAdapterInfo(currentAdapterInfo);
+        
         const userProjects = await projectService.getUserProjects(user.id);
         setProjects(userProjects);
       } catch (error) {
-        console.error('Error loading projects:', error);
-        setProjectsError('프로젝트를 불러오는 중 오류가 발생했습니다.');
+        console.error('❌ Error loading projects:', error);
+        console.error('Error details:', {
+          message: error.message,
+          stack: error.stack,
+          user: user?.id,
+          adapterInfo: serviceInfo?.getCurrentAdapter?.()
+        });
+        setProjectsError('프로젝트를 불러오는 중 오류가 발생했습니다: ' + error.message);
       } finally {
         setIsLoadingProjects(false);
       }
@@ -382,17 +452,45 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
 
     loadProjects();
 
-    // Set up real-time subscription for project updates
+    // Set up real-time subscription for project updates with incremental updates
     const subscription = realtimeService.subscribeToUserProjects(user.id, (payload) => {
       console.log('Real-time project update:', payload);
-      // Reload projects when changes occur
-      loadProjects();
+      
+      try {
+        // Handle different types of real-time events (Supabase uses 'event' field)
+        const eventType = payload.event || payload.eventType;
+        
+        if (eventType === 'INSERT' && payload.new) {
+          // New project added - prepend to list (most recent first)
+          setProjects(prev => [payload.new, ...prev]);
+        } else if (eventType === 'UPDATE' && payload.new) {
+          // Project updated - replace existing project and maintain order
+          setProjects(prev => {
+            const updated = prev.map(p => p.id === payload.new.id ? payload.new : p);
+            // Sort by updated_at to ensure proper ordering
+            return updated.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+          });
+        } else if (eventType === 'DELETE' && payload.old) {
+          // Project deleted - remove from list
+          setProjects(prev => 
+            prev.filter(p => p.id !== payload.old.id)
+          );
+        } else {
+          // Fallback to full reload for unknown events
+          console.warn('Unknown real-time event, falling back to full reload:', payload);
+          loadProjects();
+        }
+      } catch (error) {
+        console.error('Error processing real-time update:', error);
+        // Fallback to full reload on error
+        loadProjects();
+      }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [user]);
+  }, [user?.id]);
 
   // Helper function to map UI values to database enum values
   const mapProjectTypeToDb = (uiType: string): string => {
@@ -431,19 +529,31 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   };
 
   const handleCreateProject = async () => {
-    if (!user) return;
+    console.log('🚀 handleCreateProject called - START');
+    
+    if (!user) {
+      console.error('❌ No user found for project creation');
+      return;
+    }
 
     try {
+      console.log('🚀 Starting project creation...');
+      console.log('👤 User ID:', user.id);
+      console.log('📝 New project data:', newProject);
+      
       const projectData = {
-        user_id: user.id,
         title: newProject.title,
         description: newProject.description,
         project_type: mapProjectTypeToDb(newProject.projectType),
         genre: mapGenreToDb(newProject.genre),
         target_word_count: 50000 // Default target
       };
+      
+      console.log('🔄 Mapped project data:', projectData);
+      console.log('📊 Current adapter info:', serviceInfo.getCurrentAdapter());
 
-      const createdProject = await projectService.createProject(projectData);
+      const createdProject = await projectService.createProject(user.id, projectData);
+      console.log('✅ Project created successfully:', createdProject);
       
       if (createdProject) {
         // Add to local state for immediate UI update
@@ -458,14 +568,20 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           description: ''
         });
 
-        // Navigate to the new project with a small delay to ensure state is updated
-        setTimeout(() => {
-          navigate(`/editor/${createdProject.id}`);
-        }, 100);
+        // Navigate to the new project immediately
+        navigate(`/editor/${createdProject.id}`);
+      } else {
+        console.error('❌ Project creation returned null/undefined');
+        showError('프로젝트가 생성되지 않았습니다. 다시 시도해주세요.');
       }
     } catch (error) {
-      console.error('Error creating project:', error);
-      alert('프로젝트 생성 중 오류가 발생했습니다.');
+      console.error('❌ Error creating project:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        adapterInfo: serviceInfo.getCurrentAdapter()
+      });
+      showError(t('dashboard.errors.createProject') + ': ' + error.message);
     }
   };
 
@@ -503,7 +619,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       }
     } catch (error) {
       console.error('Error updating project:', error);
-      alert('프로젝트 수정 중 오류가 발생했습니다.');
+      showError(t('dashboard.errors.updateProject'));
     }
   };
 
@@ -513,15 +629,14 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     }
 
     try {
-      const success = await projectService.deleteProject(project.id);
+      await projectService.deleteProject(project.id);
       
-      if (success) {
-        // Remove from local state for immediate UI update
-        setProjects(prev => prev.filter(p => p.id !== project.id));
-      }
+      // Remove from local state for immediate UI update
+      setProjects(prev => prev.filter(p => p.id !== project.id));
+      showSuccess(t('dashboard.success.deleteProject'));
     } catch (error) {
       console.error('Error deleting project:', error);
-      alert('프로젝트 삭제 중 오류가 발생했습니다.');
+      showError(t('dashboard.errors.deleteProject'));
     }
   };
 
@@ -530,7 +645,6 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
 
     try {
       const duplicateData = {
-        user_id: user.id,
         title: `${project.title} (복사본)`,
         description: project.description,
         project_type: project.project_type,
@@ -538,7 +652,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
         target_word_count: project.target_word_count
       };
 
-      const duplicatedProject = await projectService.createProject(duplicateData);
+      const duplicatedProject = await projectService.createProject(user.id, duplicateData);
       
       if (duplicatedProject) {
         // Add to local state for immediate UI update
@@ -546,7 +660,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       }
     } catch (error) {
       console.error('Error duplicating project:', error);
-      alert('프로젝트 복제 중 오류가 발생했습니다.');
+      showError(t('dashboard.errors.duplicateProject'));
     }
   };
 
@@ -579,6 +693,25 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
 
             {/* Right Actions */}
             <div className="flex items-center gap-4">
+              {/* Data Adapter Status */}
+              {adapterInfo && (
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  adapterInfo.isOnline 
+                    ? 'bg-green-500/15 text-green-400 border border-green-500/30' 
+                    : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                }`}>
+                  <div className={`w-2 h-2 rounded-full ${
+                    adapterInfo.isOnline ? 'bg-green-400' : 'bg-yellow-400'
+                  } animate-pulse`} />
+                  <span>
+                    {adapterInfo.isOnline ? t('common.online') : t('common.offline')}
+                  </span>
+                  {adapterInfo.supportsRealtime && (
+                    <span className="text-xs opacity-60">• RT</span>
+                  )}
+                </div>
+              )}
+              
               <LanguageSelector />
               
               {/* Help */}
@@ -734,7 +867,13 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       </main>
 
       {/* New Project Modal */}
-      <Dialog open={showNewProjectModal} onOpenChange={setShowNewProjectModal}>
+      <Dialog 
+        open={showNewProjectModal} 
+        onOpenChange={(open) => {
+          console.log('📱 Modal state change:', { open, from: showNewProjectModal, to: open });
+          setShowNewProjectModal(open);
+        }}
+      >
         <DialogContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700 text-white max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl">{t('dashboard.createNewProject')}</DialogTitle>
@@ -751,7 +890,17 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               <Input
                 id="title"
                 value={newProject.title}
-                onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                onChange={(e) => {
+                  const newTitle = e.target.value;
+                  console.log('📝 Title changed:', { 
+                    from: newProject.title, 
+                    to: newTitle, 
+                    length: newTitle.length,
+                    trimmedLength: newTitle.trim().length,
+                    willEnableButton: !!(newTitle && newTitle.trim())
+                  });
+                  setNewProject({ ...newProject, title: newTitle });
+                }}
                 placeholder={t('dashboard.projectTitlePlaceholder')}
                 className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500 h-11"
                 autoFocus
@@ -791,7 +940,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 </Label>
                 <Select
                   value={newProject.genre}
-                  onValueChange={(value) => setNewProject({ ...newProject, genre: value })}
+                  onValueChange={(value) => {
+                    console.log('🎨 Genre selected:', value);
+                    setNewProject({ ...newProject, genre: value });
+                  }}
                 >
                   <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
                     <SelectValue placeholder={t('dashboard.selectGenre')} />
@@ -842,9 +994,32 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               {t('common.cancel')}
             </Button>
             <Button
-              onClick={handleCreateProject}
+              onClick={(e) => {
+                console.log('🔘 Create button clicked!');
+                console.log('🔍 Event object:', e);
+                console.log('🔍 Button disabled state:', !newProject.title);
+                console.log('🔍 newProject.title value:', `"${newProject.title}"`);
+                console.log('🔍 newProject.title.trim() length:', newProject.title?.trim()?.length || 0);
+                console.log('🔍 Current newProject state:', newProject);
+                console.log('🔍 Genre value analysis:', {
+                  original: newProject.genre,
+                  trimmed: newProject.genre?.trim(),
+                  isEmpty: !newProject.genre || newProject.genre.trim() === '',
+                  willMapTo: mapGenreToDb(newProject.genre)
+                });
+                console.log('🔍 Button element:', e.currentTarget);
+                console.log('🔍 Button disabled attribute:', e.currentTarget.disabled);
+                
+                // Form validation logging
+                try {
+                  handleCreateProject();
+                } catch (error) {
+                  console.error('❌ Error in button click handler:', error);
+                  throw error;
+                }
+              }}
               className="btn-premium text-white"
-              disabled={!newProject.title}
+              disabled={!newProject.title || !newProject.title.trim()}
             >
               {t('common.create')}
             </Button>

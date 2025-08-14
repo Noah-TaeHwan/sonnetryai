@@ -206,28 +206,35 @@ export default function MyComponent() {
 #### 🚨 주요 문제 분석 및 교훈 (Problem Analysis & Lessons Learned)
 
 ##### 1. 언어 전환 후 새로고침 시 되돌림 문제
-**원인**: 
+
+**원인**:
+
 - SSR/CSR 하이드레이션 불일치가 `suppressHydrationWarning`에 의해 숨겨짐
 - React DOM 업데이트 실패 (i18n 시스템은 정상이지만 UI 미반영)
 - 컴포넌트 리렌더링 누락
 
-**해결책**: 
+**해결책**:
+
 - `suppressHydrationWarning` 완전 제거 → 실제 문제 노출
 - `key={i18n.language}` 강제 리렌더링
 - 언어 변경 이벤트 리스너 강화
 
 ##### 2. 접근성 에러 (NotificationModal 사례)
-**원인**: 
+
+**원인**:
+
 - DialogContent 사용 시 DialogTitle 누락으로 Radix UI 접근성 요구사항 위반
 - 조건부 렌더링에서 필수 접근성 요소 누락
 
-**해결책**: 
+**해결책**:
+
 - `sr-only` 클래스로 숨겨진 DialogTitle 항상 제공
 - 번역된 기본 타이틀 시스템 구축
 
 #### ⚡ SSR/CSR 하이드레이션 관리 (SSR/CSR Hydration Management)
 
 ##### ❌ 절대 금지 패턴
+
 ```typescript
 // 🚨 위험: suppressHydrationWarning은 문제를 숨길 뿐
 <h1 className="text-lg" suppressHydrationWarning={true}>
@@ -236,6 +243,7 @@ export default function MyComponent() {
 ```
 
 ##### ✅ 올바른 패턴
+
 ```typescript
 // 1. key를 사용한 강제 리렌더링
 <div key={i18n.language} className="min-h-screen">
@@ -249,7 +257,7 @@ useEffect(() => {
   const handleLanguageChange = () => {
     setRenderKey(prev => prev + 1);
   };
-  
+
   i18n.on('languageChanged', handleLanguageChange);
   return () => i18n.off('languageChanged', handleLanguageChange);
 }, [i18n]);
@@ -258,9 +266,10 @@ useEffect(() => {
 #### 🔒 접근성 고려사항 (Accessibility Considerations)
 
 ##### Radix UI 컴포넌트 사용 시 필수 패턴
+
 ```typescript
 // DialogContent에는 반드시 DialogTitle 필요
-<DialogTitle 
+<DialogTitle
   className={title ? "visible-title-styles" : "sr-only"}
 >
   {title || t(`common.notifications.${type}`) || type}
@@ -268,6 +277,7 @@ useEffect(() => {
 ```
 
 ##### 번역 키 구조 예시
+
 ```json
 // ko/translation.json
 {
@@ -275,7 +285,7 @@ useEffect(() => {
     "notifications": {
       "success": "성공",
       "error": "오류",
-      "warning": "경고", 
+      "warning": "경고",
       "info": "알림"
     }
   }
@@ -285,27 +295,31 @@ useEffect(() => {
 #### 🗂️ 번역 키 관리 베스트 프랙티스 (Translation Key Management)
 
 ##### 1. 체계적인 키 구조
+
 ```typescript
 // 도메인별 구분
-t('auth.login')          // 인증 관련
-t('editor.save')         // 에디터 관련  
-t('common.cancel')       // 공통 요소
-t('notifications.success') // 알림 타입별
+t("auth.login"); // 인증 관련
+t("editor.save"); // 에디터 관련
+t("common.cancel"); // 공통 요소
+t("notifications.success"); // 알림 타입별
 ```
 
 ##### 2. 기본값 제공 패턴
+
 ```typescript
 // Fallback chain 구성
-const title = config.title || 
-              t(`common.notifications.${config.type}`) || 
-              config.type.charAt(0).toUpperCase() + config.type.slice(1);
+const title =
+  config.title ||
+  t(`common.notifications.${config.type}`) ||
+  config.type.charAt(0).toUpperCase() + config.type.slice(1);
 ```
 
 #### 🎨 UI 컴포넌트 다국어 대응 패턴 (UI Component Internationalization)
 
 ##### 1. 조건부 렌더링 주의사항
+
 ```typescript
-// ❌ 위험: title 없을 때 DialogTitle 누락  
+// ❌ 위험: title 없을 때 DialogTitle 누락
 {config.title && <DialogTitle>{config.title}</DialogTitle>}
 
 // ✅ 안전: 항상 DialogTitle 제공
@@ -315,6 +329,7 @@ const title = config.title ||
 ```
 
 ##### 2. 컴포넌트 강제 리마운트 패턴
+
 ```typescript
 // 언어 변경 시 전체 컴포넌트 재생성
 return (
@@ -327,6 +342,7 @@ return (
 #### 🛠️ 개발 워크플로우 (Development Workflow)
 
 ##### 새 기능 개발 시 체크리스트
+
 1. **번역 키 설계**: 기능별/도메인별 체계적 구조
 2. **접근성 검토**: Radix UI 컴포넌트 필수 요소 확인
 3. **하이드레이션 테스트**: suppressHydrationWarning 사용 금지
@@ -334,11 +350,12 @@ return (
 5. **기본값 제공**: 번역 누락 시 fallback 시나리오 준비
 
 ##### 번역 파일 업데이트 방법
+
 ```bash
 # 번역 검증 스크립트 실행
 npm run i18n:validate
 
-# 누락된 키 자동 추가  
+# 누락된 키 자동 추가
 npm run i18n:add-missing
 
 # 전체 번역 완성도 분석
@@ -346,16 +363,17 @@ npm run i18n:analyze
 ```
 
 ##### 테스팅 가이드라인
+
 ```typescript
 // E2E 테스트에서 언어 전환 시나리오 포함
-test('language switch persistence', async ({ page }) => {
-  await page.goto('/');
+test("language switch persistence", async ({ page }) => {
+  await page.goto("/");
   await page.click('[data-testid="language-selector"]');
   await page.click('[data-testid="language-en"]');
   await page.reload();
-  
+
   // 언어가 유지되는지 확인
-  await expect(page.locator('h1')).toContainText('Where Your Manuscript');
+  await expect(page.locator("h1")).toContainText("Where Your Manuscript");
 });
 ```
 
@@ -373,14 +391,16 @@ test('language switch persistence', async ({ page }) => {
 **해결**: key={i18n.language} 패턴과 강제 리렌더링 적용
 
 ##### 디버깅 도구 활용
+
 ```typescript
 // i18n 상태 확인 로그
-console.log('i18n.language:', i18n.language);
-console.log('localStorage lng:', localStorage.getItem('i18nextLng'));  
-console.log('t() result:', t('some.key'));
+console.log("i18n.language:", i18n.language);
+console.log("localStorage lng:", localStorage.getItem("i18nextLng"));
+console.log("t() result:", t("some.key"));
 ```
 
-**핵심 원칙**: 
+**핵심 원칙**:
+
 - suppressHydrationWarning 절대 사용 금지
 - 모든 UI 요소에 접근성 고려
 - 언어 변경 시 강제 리렌더링 패턴 적용
@@ -469,6 +489,7 @@ export default function MyComponent() {
 #### 필수 패턴들
 
 ##### 1. 언어 변경 시 강제 리렌더링
+
 ```typescript
 // 컴포넌트 전체를 다시 마운트
 <div key={i18n.language} className="main-container">
@@ -476,7 +497,8 @@ export default function MyComponent() {
 </div>
 ```
 
-##### 2. 접근성을 위한 DialogTitle 항상 제공  
+##### 2. 접근성을 위한 DialogTitle 항상 제공
+
 ```typescript
 // title 없어도 sr-only로 제공
 <DialogTitle className={title ? "block" : "sr-only"}>
@@ -485,12 +507,13 @@ export default function MyComponent() {
 ```
 
 ##### 3. 번역 키 체계적 관리
+
 ```json
 {
   "common": {
     "notifications": {
       "success": "성공",
-      "error": "오류" 
+      "error": "오류"
     }
   },
   "auth": { "login": "로그인" },
@@ -499,6 +522,7 @@ export default function MyComponent() {
 ```
 
 #### 새 기능 개발 시 체크리스트
+
 1. ✅ 번역 키를 도메인별로 체계적 구조화
 2. ✅ Radix UI 컴포넌트 접근성 요소 확인
 3. ✅ suppressHydrationWarning 사용 금지
@@ -506,7 +530,8 @@ export default function MyComponent() {
 5. ✅ 번역 누락 시 기본값 제공
 
 #### 트러블슈팅
-- **문제**: 새로고침 시 언어 되돌림 → **해결**: `key={i18n.language}` 패턴 적용  
+
+- **문제**: 새로고침 시 언어 되돌림 → **해결**: `key={i18n.language}` 패턴 적용
 - **문제**: DialogContent 접근성 에러 → **해결**: DialogTitle을 sr-only로라도 항상 제공
 - **문제**: 일부만 번역됨 → **해결**: 언어 변경 이벤트 리스너 추가
 
@@ -522,3 +547,5 @@ export default function MyComponent() {
 - **Supabase**: `supabase/` - Database migrations and configuration
 
 ** 너와 나의 대화는 한국어로 진행하자 **
+** 한국어로 답변을 줘 **
+** ALWAYS USE KOREAN PLEASE **

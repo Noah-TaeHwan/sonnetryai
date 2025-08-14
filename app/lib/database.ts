@@ -1,4 +1,6 @@
 import { dataService } from './data-service-adapter';
+import { supabase } from './supabase';
+import { logger } from './logger';
 import type { 
   Database, 
   Profile, 
@@ -122,6 +124,10 @@ export const serviceInfo = {
 
   switchToLocalStorage(): void {
     dataService.switchToLocalStorage();
+  },
+
+  async waitForInitialization(): Promise<void> {
+    return dataService.waitForInitialization();
   }
 };
 
@@ -130,7 +136,13 @@ export const realtimeService = {
   subscribeToProject(projectId: string, callback: (payload: any) => void) {
     const adapterInfo = dataService.getCurrentAdapterInfo();
     if (!adapterInfo.supportsRealtime) {
-      console.warn('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      logger.debug('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      return { unsubscribe: () => {} };
+    }
+
+    // Check if supabase is available
+    if (!supabase) {
+      logger.warn('Supabase client not available for realtime subscriptions');
       return { unsubscribe: () => {} };
     }
 
@@ -149,7 +161,7 @@ export const realtimeService = {
         )
         .subscribe();
     } catch (error) {
-      console.error('Failed to subscribe to project changes:', error);
+      logger.error('Failed to subscribe to project changes:', error);
       return { unsubscribe: () => {} };
     }
   },
@@ -157,7 +169,13 @@ export const realtimeService = {
   subscribeToUserProjects(userId: string, callback: (payload: any) => void) {
     const adapterInfo = dataService.getCurrentAdapterInfo();
     if (!adapterInfo.supportsRealtime) {
-      console.warn('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      logger.debug('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      return { unsubscribe: () => {} };
+    }
+
+    // Check if supabase is available
+    if (!supabase) {
+      logger.warn('Supabase client not available for realtime subscriptions');
       return { unsubscribe: () => {} };
     }
 
@@ -176,7 +194,7 @@ export const realtimeService = {
         )
         .subscribe();
     } catch (error) {
-      console.error('Failed to subscribe to user projects:', error);
+      logger.error('Failed to subscribe to user projects:', error);
       return { unsubscribe: () => {} };
     }
   },
@@ -184,7 +202,13 @@ export const realtimeService = {
   subscribeToDocuments(projectId: string, callback: (payload: any) => void) {
     const adapterInfo = dataService.getCurrentAdapterInfo();
     if (!adapterInfo.supportsRealtime) {
-      console.warn('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      logger.debug('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      return { unsubscribe: () => {} };
+    }
+
+    // Check if supabase is available
+    if (!supabase) {
+      logger.warn('Supabase client not available for realtime subscriptions');
       return { unsubscribe: () => {} };
     }
 
@@ -203,7 +227,7 @@ export const realtimeService = {
         )
         .subscribe();
     } catch (error) {
-      console.error('Failed to subscribe to document changes:', error);
+      logger.error('Failed to subscribe to document changes:', error);
       return { unsubscribe: () => {} };
     }
   },
@@ -212,7 +236,13 @@ export const realtimeService = {
   subscribeToDocument(documentId: string, callback: (payload: any) => void) {
     const adapterInfo = dataService.getCurrentAdapterInfo();
     if (!adapterInfo.supportsRealtime) {
-      console.warn('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      logger.debug('Realtime subscriptions not supported with current adapter:', adapterInfo.name);
+      return { unsubscribe: () => {} };
+    }
+
+    // Check if supabase is available
+    if (!supabase) {
+      logger.warn('Supabase client not available for realtime subscriptions');
       return { unsubscribe: () => {} };
     }
 
@@ -231,7 +261,7 @@ export const realtimeService = {
         )
         .subscribe();
     } catch (error) {
-      console.error('Failed to subscribe to document changes:', error);
+      logger.error('Failed to subscribe to document changes:', error);
       return { unsubscribe: () => {} };
     }
   }

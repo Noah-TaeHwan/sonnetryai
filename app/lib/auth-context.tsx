@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { authService, type AuthState } from './auth';
 import type { Profile } from './database.types';
+import { logger } from './logger';
 
 interface AuthContextType extends AuthState {
   signIn: (email: string, password: string) => Promise<{ error: any }>;
@@ -21,18 +22,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lastProfileUserId, setLastProfileUserId] = useState<string | null>(null);
+  
+  // Debouncing for profile loading
+  const [profileLoadTimeout, setProfileLoadTimeout] = useState<NodeJS.Timeout | null>(null);
 
-  // Load user profile when user changes
+  // Load user profile with duplicate prevention and debouncing
   const loadUserProfile = async (userId: string) => {
-    const { profile, error } = await authService.getUserProfile(userId);
-    if (!error && profile) {
-      setProfile(profile);
+    // Prevent duplicate API calls for the same user
+    if (lastProfileUserId === userId) {
+      return;
     }
+
+    // Clear existing timeout
+    if (profileLoadTimeout) {
+      clearTimeout(profileLoadTimeout);
+    }
+
+    // Debounce API calls to prevent rapid-fire requests
+    const timeoutId = setTimeout(async () => {
+      try {
+        setLastProfileUserId(userId);
+        logger.debug(`Loading profile for user: ${userId}`);
+        
+        const { profile, error } = await authService.getUserProfile(userId);
+        if (!error && profile) {
+          setProfile(profile);
+          logger.debug('Profile loaded successfully');
+        } else if (error) {
+          logger.warn('Profile loading failed:', error.message);
+        }
+      } catch (error) {
+        // Reset to allow retry on next auth change if needed
+        setLastProfileUserId(null);
+        logger.error('Profile loading error:', error);
+      }
+    }, 300); // 300ms debounce delay
+
+    setProfileLoadTimeout(timeoutId);
   };
+
+  // Simplified auth management - no excessive validation
 
   // Initialize auth state
   useEffect(() => {
     let mounted = true;
+    let sessionCheckInterval: NodeJS.Timeout;
 
     const initializeAuth = async () => {
       try {
@@ -49,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
         }
       } catch (error) {
-        console.error('Auth initialization error:', error);
+        logger.error('Auth initialization error:', error);
         if (mounted) {
           setLoading(false);
         }
@@ -63,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async (event, session) => {
         if (!mounted) return;
 
-        // Auth state changed
+        logger.debug(`Auth state changed: ${event}`);
         
         setSession(session);
         setUser(session?.user ?? null);
@@ -78,11 +113,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
+    // Simplified session validation (only when really needed)
+    // Remove excessive validation to prevent network overload
+
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      
+      // Clear any pending profile loading timeout
+      if (profileLoadTimeout) {
+        clearTimeout(profileLoadTimeout);
+      }
     };
-  }, []);
+  }, []); // 🚨 CRITICAL FIX: Remove [user] dependency to prevent infinite loop
 
   // Auth methods
   const signIn = async (email: string, password: string) => {
@@ -106,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: result.error };
   };
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     setLoading(true);
     const result = await authService.signOut();
     setUser(null);
@@ -114,7 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setLoading(false);
     return { error: result.error };
-  };
+  }, []);
 
   const resetPassword = async (email: string) => {
     return await authService.resetPassword(email);
@@ -136,6 +179,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = async () => {
     if (!user) return;
+    // Reset cache to force refresh
+    setLastProfileUserId(null);
     await loadUserProfile(user.id);
   };
 
@@ -170,15 +215,31 @@ export function useAuth() {
 }
 
 // Hook for protected routes
-export function useRequireAuth() {
+export function useRequireAuth(redirectTo: string = '/login') {
   const auth = useAuth();
+  const [isRedirecting, setIsRedirecting] = useState(false);
   
   useEffect(() => {
-    if (!auth.loading && !auth.user) {
-      // Redirect to login if not authenticated
-      window.location.href = '/login';
+    if (!auth.loading && !auth.user && !isRedirecting) {
+      // Use React Router navigation instead of window.location
+      // This will be handled by the route loader/action
+      setIsRedirecting(true);
+      
+      // For React Router v7, we'll use programmatic navigation
+      // Import navigation from the route component that uses this hook
+      logger.info('User not authenticated, redirecting to login');
+      
+      // Store the intended destination for redirect after login
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/' && currentPath !== '/login') {
+        sessionStorage.setItem('redirectAfterLogin', currentPath);
+      }
+      
+      // Use window.location as a fallback for now
+      // The route component should handle this with React Router's navigate
+      window.location.href = redirectTo;
     }
-  }, [auth.loading, auth.user]);
+  }, [auth.loading, auth.user, redirectTo, isRedirecting]);
 
   return auth;
 }

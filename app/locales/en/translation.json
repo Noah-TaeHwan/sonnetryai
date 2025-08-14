@@ -245,7 +245,16 @@
     "projectDescription": "Project Description",
     "projectDescriptionPlaceholder": "Write a brief synopsis or concept of your story...",
     "editProject": "Edit Project",
-    "editProjectDescription": "Update your project information"
+    "editProjectDescription": "Update your project information",
+    "errors": {
+      "createProject": "An error occurred while creating the project.",
+      "updateProject": "An error occurred while updating the project.",
+      "deleteProject": "An error occurred while deleting the project.",
+      "duplicateProject": "An error occurred while duplicating the project."
+    },
+    "success": {
+      "deleteProject": "Project successfully deleted."
+    }
   },
   "genres": {
     "fantasy": "Fantasy",

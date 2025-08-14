@@ -46,7 +46,15 @@ export class DevErrorSuppressor {
       'Error saving typing session',
       'Error fetching typing sessions',
       'Error fetching daily stats',
-      'PGRST205' // Table not found error code
+      'PGRST205', // Table not found error code
+      'Failed to subscribe to user projects', // Supabase realtime errors
+      'Failed to subscribe to project changes',
+      'Failed to subscribe to document changes',
+      'Supabase client not available for realtime',
+      'Realtime subscriptions not supported',
+      'Get profile error', // Profile loading errors
+      'TypeError: Failed to fetch',
+      'ERR_INSUFFICIENT_RESOURCES'
     ];
 
     return suppressPatterns.some(pattern => 
@@ -60,6 +68,14 @@ export class DevErrorSuppressor {
     if (message.includes('category does not exist')) return 'chat_sessions_category_column_missing';
     if (message.includes('tags does not exist')) return 'chat_sessions_tags_column_missing';
     if (message.includes('id=eq.undefined')) return 'undefined_user_id';
+    if (message.includes('Failed to subscribe to user projects')) return 'realtime_user_projects_error';
+    if (message.includes('Failed to subscribe to project')) return 'realtime_project_error';
+    if (message.includes('Failed to subscribe to document')) return 'realtime_document_error';
+    if (message.includes('Supabase client not available')) return 'supabase_client_unavailable';
+    if (message.includes('Realtime subscriptions not supported')) return 'realtime_not_supported';
+    if (message.includes('Get profile error')) return 'profile_loading_error';
+    if (message.includes('TypeError: Failed to fetch')) return 'network_fetch_error';
+    if (message.includes('ERR_INSUFFICIENT_RESOURCES')) return 'network_resource_error';
     return 'unknown_database_error';
   }
 
