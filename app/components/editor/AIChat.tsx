@@ -118,7 +118,6 @@ export function AIChat({
 
   // 접근성 상태
   const [showAccessibilitySettings, setShowAccessibilitySettings] = useState(false);
-  const [showKeyboardHelp, setShowKeyboardHelp] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   
   // 접근성 훅
@@ -949,10 +948,6 @@ export function AIChat({
                   <Accessibility className="w-4 h-4 mr-2" />
                   {t("accessibility.settings.title", "접근성 설정")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShowKeyboardHelp(true)}>
-                  <HelpCircle className="w-4 h-4 mr-2" />
-                  {t("shortcuts.title", "키보드 단축키")}
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={clearSession}>
                   <RotateCcw className="w-4 h-4 mr-2" />
@@ -1449,9 +1444,8 @@ export function AIChat({
 
       {/* Keyboard Shortcuts Help Modal */}
       <KeyboardShortcutsHelp
-        open={showKeyboardHelp || helpVisible}
+        open={helpVisible}
         onOpenChange={(open) => {
-          setShowKeyboardHelp(open);
           if (!open && helpVisible) {
             toggleHelp();
           }

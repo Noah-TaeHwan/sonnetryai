@@ -28,7 +28,9 @@ import {
   ArrowRight,
   PenTool,
   BookMarked,
-  AlignLeft
+  AlignLeft,
+  Grid3X3,
+  List
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -57,6 +59,7 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { LanguageSelector } from "~/components/ui/language-selector";
+import { ProjectTable } from "~/components/dashboard/ProjectTable";
 
 export function meta({}: Route.MetaArgs): Route.Meta {
   return [
@@ -109,10 +112,6 @@ function ProjectCard({ project, onEdit, onDuplicate, onDelete }: {
       className="project-card relative bg-white/[0.05] backdrop-blur-xl rounded-xl border border-white/[0.12] p-6 cursor-pointer hover:bg-white/[0.08] hover:border-purple-500/40 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/15"
       onClick={() => navigate(`/editor/${project.id}`)}
     >
-      {/* Cover Image or Default */}
-      <div className="w-full h-32 bg-gradient-to-br from-purple-500/25 to-indigo-500/25 rounded-lg mb-4 flex items-center justify-center">
-        <BookOpen className="h-12 w-12 text-white/20" />
-      </div>
 
       {/* Project Info */}
       <h3 className="text-lg font-semibold text-white mb-1 truncate">
@@ -360,6 +359,36 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     isOnline: boolean;
     supportsRealtime: boolean;
   } | null>(null);
+  
+  // View mode state
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Load view preference from localStorage
+  useEffect(() => {
+    const savedViewMode = localStorage.getItem('dashboard-view-mode');
+    if (savedViewMode === 'cards' || savedViewMode === 'table') {
+      setViewMode(savedViewMode);
+    }
+  }, []);
+
+  // Save view preference to localStorage
+  const handleViewModeChange = (mode: 'table' | 'cards') => {
+    setViewMode(mode);
+    localStorage.setItem('dashboard-view-mode', mode);
+  };
+
+  // Check for mobile viewport
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showEditProjectModal, setShowEditProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
@@ -656,8 +685,8 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
         title: newProject.title,
         description: newProject.description,
         project_type: mapProjectTypeToDb(newProject.projectType),
-        genre: mapGenreToDb(newProject.genre),
-        target_word_count: 50000 // Default target
+        genre: mapGenreToDb(newProject.genre)
+        // No default target - writers set their own goals if needed
       };
 
       let createdProject;
@@ -993,7 +1022,37 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               <span className="text-gray-300 ml-2">({projects.length})</span>
             )}
           </h1>
-          <div className="flex gap-4">
+          <div className="flex items-center gap-4">
+            {/* View Mode Toggle - Hidden on mobile */}
+            {projects.length > 0 && !isMobile && (
+              <div className="flex items-center bg-white/[0.05] rounded-lg p-1 border border-white/[0.08]">
+                <Button
+                  variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className={`px-3 h-8 ${viewMode === 'table' 
+                    ? 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30' 
+                    : 'text-gray-400 hover:text-white hover:bg-white/10'
+                  }`}
+                  onClick={() => handleViewModeChange('table')}
+                >
+                  <List className="w-4 h-4" />
+                  <span className="ml-1 text-xs hidden sm:inline">{t('dashboard.viewMode.table')}</span>
+                </Button>
+                <Button
+                  variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className={`px-3 h-8 ${viewMode === 'cards' 
+                    ? 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30' 
+                    : 'text-gray-400 hover:text-white hover:bg-white/10'
+                  }`}
+                  onClick={() => handleViewModeChange('cards')}
+                >
+                  <Grid3X3 className="w-4 h-4" />
+                  <span className="ml-1 text-xs hidden sm:inline">{t('dashboard.viewMode.cards')}</span>
+                </Button>
+              </div>
+            )}
+            
             <Button
               onClick={() => setShowNewProjectModal(true)}
               variant="outline"
@@ -1012,54 +1071,79 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
 
-        {/* Project Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {isLoadingProjects ? (
-            // Loading skeleton
-            <>
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-white/[0.08] p-6 animate-pulse">
-                  <div className="h-4 bg-gray-700 rounded mb-4"></div>
-                  <div className="h-3 bg-gray-700 rounded mb-2"></div>
-                  <div className="h-3 bg-gray-700 rounded w-2/3"></div>
+        {/* Projects Display */}
+        {isLoadingProjects ? (
+          // Loading skeleton
+          <div className="bg-white/[0.02] backdrop-blur-xl rounded-xl border border-white/[0.08] p-8">
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center justify-between animate-pulse">
+                  <div className="flex items-center space-x-4 flex-1">
+                    <div className="h-4 bg-gray-700 rounded w-1/4"></div>
+                    <div className="h-4 bg-gray-700 rounded w-20"></div>
+                    <div className="h-4 bg-gray-700 rounded w-16"></div>
+                    <div className="h-4 bg-gray-700 rounded w-32"></div>
+                  </div>
+                  <div className="h-4 bg-gray-700 rounded w-20"></div>
                 </div>
               ))}
-            </>
-          ) : projectsError ? (
-            // Error state
-            <div className="col-span-full text-center py-12">
-              <div className="text-red-400 mb-4">
-                <svg className="h-12 w-12 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 18.5c-.77.833.192 2.5 1.732 2.5z" />
-                </svg>
-              </div>
-              <p className="text-white mb-2">프로젝트를 불러올 수 없습니다</p>
-              <p className="text-gray-400 text-sm mb-4">{projectsError}</p>
-              <Button 
-                onClick={() => window.location.reload()} 
-                variant="outline"
-                className="btn-outline-premium"
-              >
-                다시 시도
-              </Button>
             </div>
-          ) : projects.length === 0 ? (
-            <EmptyState onCreateProject={() => setShowNewProjectModal(true)} />
-          ) : (
-            <>
-              {projects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  onEdit={() => handleEditProject(project)}
-                  onDuplicate={() => handleDuplicateProject(project)}
-                  onDelete={() => handleDeleteProject(project)}
+          </div>
+        ) : projectsError ? (
+          // Error state
+          <div className="text-center py-12">
+            <div className="text-red-400 mb-4">
+              <svg className="h-12 w-12 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 18.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+            <p className="text-white mb-2">프로젝트를 불러올 수 없습니다</p>
+            <p className="text-gray-400 text-sm mb-4">{projectsError}</p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              variant="outline"
+              className="btn-outline-premium"
+            >
+              다시 시도
+            </Button>
+          </div>
+        ) : projects.length === 0 ? (
+          <EmptyState onCreateProject={() => setShowNewProjectModal(true)} />
+        ) : (
+          <div className="space-y-6">
+            {/* Mobile always uses cards, desktop uses selected view */}
+            {isMobile || viewMode === 'cards' ? (
+              // Cards view (mobile default or user choice)
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {projects.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onEdit={() => handleEditProject(project)}
+                    onDuplicate={() => handleDuplicateProject(project)}
+                    onDelete={() => handleDeleteProject(project)}
+                  />
+                ))}
+                <SmartImportCard key="smart-import" />
+              </div>
+            ) : (
+              // Table view (desktop only)
+              <>
+                <ProjectTable
+                  projects={projects}
+                  onEdit={handleEditProject}
+                  onDuplicate={handleDuplicateProject}
+                  onDelete={handleDeleteProject}
                 />
-              ))}
-              <SmartImportCard key="smart-import" />
-            </>
-          )}
-        </div>
+                
+                {/* Smart Import Card - Below table */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <SmartImportCard />
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </main>
 
       {/* New Project Modal */}

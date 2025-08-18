@@ -219,6 +219,10 @@
   },
   "dashboard": {
     "myProjects": "내 프로젝트",
+    "viewMode": {
+      "table": "테이블",
+      "cards": "카드"
+    },
     "importTitle": "기존 원고 가져오기",
     "importDescription": "기존 원고를 5분 만에 SonnetryAI 프로젝트로 변환하기",
     "startImport": "Smart Import 시작하기",
@@ -247,6 +251,28 @@
     },
     "success": {
       "deleteProject": "프로젝트가 성공적으로 삭제되었습니다."
+    },
+    "table": {
+      "headers": {
+        "title": "원고 제목",
+        "type": "유형",
+        "genre": "장르",
+        "status": "상태",
+        "progress": "진행 현황",
+        "lastModified": "최근 수정",
+        "actions": "작업"
+      },
+      "status": {
+        "draft": "초고",
+        "inProgress": "수정중",
+        "completed": "완료"
+      },
+      "progress": {
+        "characters": "자",
+        "pages": "페이지",
+        "approximately": "약",
+        "target": "목표"
+      }
     }
   },
   "genres": {

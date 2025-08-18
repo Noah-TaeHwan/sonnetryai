@@ -10,7 +10,8 @@ import {
   ChevronLeft,
   Maximize2,
   Minimize2,
-  TrendingUp
+  TrendingUp,
+  Keyboard
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
@@ -22,7 +23,7 @@ import { StatusBar } from "~/components/editor/StatusBar";
 import { FocusModeTimer } from "~/components/editor/FocusModeTimer";
 import { FocusModeSummary } from "~/components/editor/FocusModeSummary";
 import { FocusStats } from "~/components/editor/FocusStats";
-import { KeyboardShortcutsHelp } from "~/components/editor/KeyboardShortcutsHelp";
+import KeyboardShortcutsHelp from "~/components/ui/keyboard-shortcuts-help";
 import { WritingInsights } from "~/components/editor/WritingInsights";
 import { useEditorShortcuts, usePanelFocus, useFindReplace } from "~/hooks/useEditorShortcuts";
 import { useActivityTracking } from "~/hooks/useActivityTracking";
@@ -861,6 +862,17 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
               )}
             </div>
             
+            {/* Keyboard Shortcuts */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowShortcutsHelp(true)}
+              className="text-gray-400 hover:text-white px-3"
+              title="Keyboard Shortcuts"
+            >
+              <Keyboard className="w-4 h-4" />
+            </Button>
+            
             {/* Focus mode toggle */}
             <Button
               variant="ghost"
@@ -971,8 +983,8 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
 
       {/* Keyboard Shortcuts Help */}
       <KeyboardShortcutsHelp
-        isOpen={showShortcutsHelp}
-        onClose={() => setShowShortcutsHelp(false)}
+        open={showShortcutsHelp}
+        onOpenChange={setShowShortcutsHelp}
       />
 
       {/* Writing Insights Dialog */}

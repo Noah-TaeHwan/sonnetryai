@@ -226,6 +226,10 @@
   },
   "dashboard": {
     "myProjects": "My Projects",
+    "viewMode": {
+      "table": "Table",
+      "cards": "Cards"
+    },
     "importTitle": "Import Existing Manuscript",
     "importDescription": "Transform existing manuscripts into SonnetryAI projects in 5 minutes",
     "startImport": "Start Smart Import",
@@ -254,6 +258,28 @@
     },
     "success": {
       "deleteProject": "Project successfully deleted."
+    },
+    "table": {
+      "headers": {
+        "title": "Manuscript Title",
+        "type": "Type",
+        "genre": "Genre",
+        "status": "Status",
+        "progress": "Progress",
+        "lastModified": "Last Modified",
+        "actions": "Actions"
+      },
+      "status": {
+        "draft": "Draft",
+        "inProgress": "In Progress",
+        "completed": "Completed"
+      },
+      "progress": {
+        "characters": "characters",
+        "pages": "pages",
+        "approximately": "approx",
+        "target": "target"
+      }
     }
   },
   "genres": {
