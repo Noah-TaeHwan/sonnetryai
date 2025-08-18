@@ -439,6 +439,12 @@ SF 장르 특성을 고려하여:
    * 사용자별 설정 저장
    */
   static async saveUserSettings(userId: string, settings: ResponseQualitySettings): Promise<void> {
+    // AI 기능이 비활성화된 경우 저장하지 않음
+    if (import.meta.env.VITE_ENABLE_AI_FEATURES !== 'true') {
+      console.log('🚧 AI features disabled: Skipping saveUserSettings');
+      return;
+    }
+
     try {
       const { supabase } = await import('./supabase');
       
@@ -463,6 +469,18 @@ SF 장르 특성을 고려하여:
    */
   static async loadUserSettings(userId: string): Promise<ResponseQualitySettings> {
     try {
+      // AI 기능이 비활성화된 경우 기본 설정 반환
+      if (import.meta.env.VITE_ENABLE_AI_FEATURES !== 'true') {
+        console.log('🚧 AI features disabled: Using default settings');
+        return this.getDefaultSettings();
+      }
+
+      // Test mode check: skip Supabase API calls
+      if (this.isTestMode()) {
+        console.log('🧪 Test Mode: Skipping loadUserSettings, using default settings');
+        return this.getDefaultSettings();
+      }
+
       const { supabase } = await import('./supabase');
       
       const { data, error } = await supabase
@@ -480,5 +498,14 @@ SF 장르 특성을 고려하여:
       console.error('Error loading user settings:', error);
       return this.getDefaultSettings();
     }
+  }
+
+  /**
+   * Check if we're in test mode (bypassAuth enabled)
+   */
+  private static isTestMode(): boolean {
+    if (typeof window === 'undefined') return false;
+    const bypassAuth = new URLSearchParams(window.location.search).get('bypassAuth');
+    return bypassAuth === 'true';
   }
 }

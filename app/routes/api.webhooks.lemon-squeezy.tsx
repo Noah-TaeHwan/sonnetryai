@@ -1,12 +1,11 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { json } from 'react-router';
 import { lemonSqueezyService } from '~/lib/lemon-squeezy';
 import { subscriptionService } from '~/lib/subscription-service';
 import { supabase } from '~/lib/supabase';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
-    return json({ error: 'Method not allowed' }, { status: 405 });
+    return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
 
   try {
@@ -16,14 +15,14 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (!signature) {
       console.error('Missing webhook signature');
-      return json({ error: 'Missing signature' }, { status: 400 });
+      return Response.json({ error: 'Missing signature' }, { status: 400 });
     }
 
     // 웹훅 서명 검증
     const isValid = lemonSqueezyService.verifyWebhookSignature(body, signature);
     if (!isValid) {
       console.error('Invalid webhook signature');
-      return json({ error: 'Invalid signature' }, { status: 401 });
+      return Response.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
     // JSON 파싱
@@ -33,7 +32,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (!eventType || !eventData) {
       console.error('Invalid webhook payload');
-      return json({ error: 'Invalid payload' }, { status: 400 });
+      return Response.json({ error: 'Invalid payload' }, { status: 400 });
     }
 
     console.log(`Processing Lemon Squeezy webhook: ${eventType}`);
@@ -76,10 +75,10 @@ export async function action({ request }: ActionFunctionArgs) {
         console.log(`Unhandled webhook event: ${eventType}`);
     }
 
-    return json({ success: true });
+    return Response.json({ success: true });
   } catch (error) {
     console.error('Webhook processing error:', error);
-    return json({ error: 'Internal server error' }, { status: 500 });
+    return Response.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 

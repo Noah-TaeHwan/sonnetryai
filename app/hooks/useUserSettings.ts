@@ -121,10 +121,10 @@ export function useUserSettings() {
       showWordCount: settings.showWordCount,
     },
     aiSettings: {
-      ghostTextEnabled: settings.ghostTextEnabled,
+      ghostTextEnabled: import.meta.env.VITE_ENABLE_AI_FEATURES === 'true' ? settings.ghostTextEnabled : false,
       ghostTextSensitivity: settings.ghostTextSensitivity,
       ghostTextLength: settings.ghostTextLength,
-      aiChatEnabled: settings.aiChatEnabled,
+      aiChatEnabled: import.meta.env.VITE_ENABLE_AI_FEATURES === 'true' ? settings.aiChatEnabled : false,
     },
     notificationSettings: {
       emailNotifications: settings.emailNotifications,

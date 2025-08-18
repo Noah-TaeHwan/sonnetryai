@@ -14,6 +14,13 @@ export default [
   route("editor/:projectId", "routes/editor.$projectId.tsx"),
   route("terms", "routes/terms.tsx"),
   route("privacy", "routes/privacy.tsx"),
+  
+  // API routes
+  route("api/debuglog", "routes/api.debuglog.tsx"),
+  route("api/health", "routes/api.health.tsx"),
+  route("api/ai-chat", "routes/api.ai-chat.tsx"),
+  route("api/webhooks/lemon-squeezy", "routes/api.webhooks.lemon-squeezy.tsx"),
+  
   // DevTools and well-known routes (return 404 silently)
   route(".well-known/*", "routes/well-known-404.tsx"),
   route("clients/*", "routes/clients-404.tsx"),

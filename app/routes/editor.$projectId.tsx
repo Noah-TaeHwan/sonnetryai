@@ -1,5 +1,5 @@
 import type { Route } from "./+types/editor.$projectId";
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -31,7 +31,18 @@ import { ProtectedRoute } from "~/components/auth/ProtectedRoute";
 import { useAuth } from "~/lib/auth-context";
 import { useNotification } from "~/lib/notification-context";
 import { projectService, documentService, characterService } from "~/lib/database";
+import { LocalStorageManager } from "~/lib/local-storage-manager";
+import { GracefulDegradationService } from "~/lib/graceful-degradation";
 import type { Project, Document, Character } from "~/lib/database.types";
+
+// Test Mode Context for handling test mode functionality
+const TestModeContext = createContext<{
+  isTestMode: boolean;
+  localStorageManager: LocalStorageManager | null;
+}>({
+  isTestMode: false,
+  localStorageManager: null
+});
 
 export function meta({ params }: Route.MetaArgs): Route.Meta {
   return [
@@ -50,9 +61,18 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 export default function EditorPage({ loaderData }: Route.ComponentProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { showError } = useNotification();
   const { projectId } = loaderData;
+  
+  // Test mode detection
+  const bypassAuth = import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING === 'true';
+  const [isTestMode, setIsTestMode] = useState(false);
+  
+  // Memoized LocalStorageManager to prevent recreating on every render
+  const localStorageManager = useMemo(() => {
+    return bypassAuth ? new LocalStorageManager() : null;
+  }, [bypassAuth]);
   
   // Data state
   const [project, setProject] = useState<Project | null>(null);
@@ -74,48 +94,282 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
   const [isDirty, setIsDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
 
+  // Initialize test mode and create mock project if needed
+  useEffect(() => {
+    const initializeTestMode = async () => {
+      if (bypassAuth && localStorageManager) {
+        console.log('🧪 Test Mode: Initializing LocalStorageManager');
+        setIsTestMode(true);
+        
+        // Check if this is a test project ID (UUID format from test mode)
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (uuidRegex.test(projectId)) {
+          console.log('🧪 Test Mode: Detected test project ID, checking if already exists');
+          
+          // Check if project already exists in LocalStorage
+          const existingProject = await localStorageManager.loadProject(projectId);
+          
+          if (!existingProject) {
+            console.log('🧪 Test Mode: Project not found, creating mock project');
+            
+            // Create a mock project using the provided projectId
+            try {
+              const mockProject: Project = {
+                id: projectId, // Use the provided UUID
+                user_id: 'test-user', 
+                title: 'Test Project',
+                description: '테스트 모드에서 생성된 프로젝트',
+                genre: 'fantasy',
+                project_type: 'novel',
+                target_word_count: 50000,
+                current_word_count: 0,
+                status: 'draft',
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                settings: {
+                  language: 'ko',
+                  theme: 'dark',
+                  autoSave: true,
+                  autoSaveInterval: 2000,
+                  notifications: true
+                },
+                metadata: { 
+                  isTestProject: true
+                }
+              };
+              
+              // Save the project with the specific ID
+              await localStorageManager.saveProject(mockProject);
+              
+              // Create a sample document
+              await localStorageManager.createDocument({
+                project_id: projectId,
+                title: '첫 번째 챕터',
+                content: '여기서 이야기가 시작됩니다...',
+                document_type: 'chapter',
+                order_index: 0
+              });
+              
+              console.log('🧪 Test Mode: Mock project and document created with ID:', projectId);
+            } catch (error) {
+              console.warn('🧪 Test Mode: Could not create mock project:', error);
+            }
+          } else {
+            console.log('🧪 Test Mode: Project already exists, using existing data');
+          }
+        }
+      }
+    };
+    
+    initializeTestMode();
+  }, [bypassAuth, projectId, localStorageManager]);
+
   // Load project data
   useEffect(() => {
-    if (!user || !projectId) return;
+    console.log('🔍 [EDITOR_LOAD] useEffect triggered:', {
+      hasUser: !!user,
+      userId: user?.id,
+      projectId,
+      loading,
+      isTestMode,
+      bypassAuth,
+      timestamp: new Date().toISOString()
+    });
+
+    // 인증 로딩 중이면 대기
+    if (loading) {
+      console.log('⏳ [EDITOR_LOAD] Waiting for auth to load...');
+      return;
+    }
+
+    if (!user || !projectId) {
+      console.log('❌ [EDITOR_LOAD] Missing required data:', {
+        hasUser: !!user,
+        userId: user?.id,
+        hasProjectId: !!projectId,
+        projectId
+      });
+      return;
+    }
+
+    console.log('✅ [EDITOR_LOAD] Starting project data load for:', {
+      userId: user.id,
+      projectId,
+      isTestMode,
+      bypassAuth
+    });
 
     const loadProjectData = async () => {
       try {
         setIsLoading(true);
         setError(null);
 
-        // Load project
-        const projectData = await projectService.getProject(projectId);
-        if (!projectData) {
-          setError('프로젝트를 찾을 수 없습니다.');
-          return;
-        }
-        setProject(projectData);
+        if (isTestMode && localStorageManager) {
+          // Test Mode: Use LocalStorageManager
+          console.log('🧪 Test Mode: Loading data from LocalStorageManager');
+          
+          try {
+            // Find project by original ID in metadata or by actual ID
+            const projects = await localStorageManager.listProjects();
+            let targetProject = null;
+            
+            for (const projectSummary of projects) {
+              const fullProject = await localStorageManager.loadProject(projectSummary.id);
+              if (fullProject && 
+                  (fullProject.id === projectId || 
+                   fullProject.metadata?.originalId === projectId)) {
+                targetProject = fullProject;
+                break;
+              }
+            }
+            
+            if (!targetProject) {
+              // Create a mock project if none found
+              targetProject = {
+                id: projectId,
+                title: 'Test Project',
+                description: 'Test mode project',
+                genre: 'fantasy',
+                project_type: 'novel',
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                current_word_count: 0,
+                target_word_count: 50000,
+                status: 'draft' as const,
+                settings: {
+                  language: 'ko',
+                  theme: 'dark',
+                  autoSave: true,
+                  autoSaveInterval: 2000,
+                  notifications: true
+                },
+                metadata: { isTestProject: true }
+              };
+            }
+            
+            setProject(targetProject);
 
-        // Load documents
-        const documentsData = await documentService.getProjectDocuments(projectId);
-        setDocuments(documentsData);
+            // Load documents from local storage
+            const documentsData = await localStorageManager.getProjectDocuments(targetProject.id);
+            if (documentsData.length === 0) {
+              // Create a mock document
+              const mockDocument = await localStorageManager.createDocument({
+                project_id: targetProject.id,
+                title: '첫 번째 챕터',
+                content: '테스트 모드에서 작성하기 시작하세요...',
+                document_type: 'chapter',
+                order_index: 0
+              });
+              setDocuments([mockDocument]);
+              setCurrentDocument(mockDocument);
+              setContent(mockDocument.content || '');
+            } else {
+              setDocuments(documentsData);
+              setCurrentDocument(documentsData[0]);
+              setContent(documentsData[0].content || '');
+            }
 
-        // Load characters
-        const charactersData = await characterService.getProjectCharacters(projectId);
-        setCharacters(charactersData);
+            // Load characters (create mock ones if none exist)
+            const charactersData = await localStorageManager.getProjectCharacters(targetProject.id);
+            setCharacters(charactersData);
+            
+            console.log('🧪 Test Mode: Data loaded successfully');
+          } catch (localError) {
+            console.error('🧪 Test Mode: Error loading from LocalStorageManager:', localError);
+            setError('테스트 모드에서 프로젝트 데이터를 불러오는 중 오류가 발생했습니다.');
+          }
+        } else {
+          // Normal Mode: Use Supabase services
+          console.log('📊 [NORMAL_MODE] Loading data from Supabase:', {
+            userId: user.id,
+            projectId
+          });
+          
+          console.log('🔍 [NORMAL_MODE] Calling projectService.getProject with user validation...');
+          const projectData = await projectService.getProject(projectId, user.id);
+          
+          console.log('📊 [NORMAL_MODE] getProject result:', {
+            hasData: !!projectData,
+            projectId: projectData?.id,
+            projectTitle: projectData?.title,
+            projectUserId: projectData?.user_id
+          });
+          
+          if (!projectData) {
+            console.error('❌ [NORMAL_MODE] Project not found:', {
+              requestedProjectId: projectId,
+              userId: user.id
+            });
+            setError('프로젝트를 찾을 수 없습니다. 권한이 없거나 삭제된 프로젝트일 수 있습니다.');
+            return;
+          }
+          
+          // 사용자 권한 검증
+          if (projectData.user_id !== user.id) {
+            console.error('❌ [NORMAL_MODE] Access denied - not project owner:', {
+              projectId,
+              projectOwner: projectData.user_id,
+              requestingUser: user.id
+            });
+            setError('이 프로젝트에 접근할 권한이 없습니다.');
+            return;
+          }
+          
+          console.log('✅ [NORMAL_MODE] Project loaded successfully:', {
+            projectId: projectData.id,
+            title: projectData.title
+          });
+          setProject(projectData);
 
-        // Set first document as current if available
-        if (documentsData.length > 0) {
-          const firstDoc = documentsData[0];
-          setCurrentDocument(firstDoc);
-          setContent(firstDoc.content || '');
+          const documentsData = await documentService.getProjectDocuments(projectId);
+          setDocuments(documentsData);
+
+          const charactersData = await characterService.getProjectCharacters(projectId);
+          setCharacters(charactersData);
+
+          if (documentsData.length > 0) {
+            const firstDoc = documentsData[0];
+            setCurrentDocument(firstDoc);
+            setContent(firstDoc.content || '');
+          }
         }
 
       } catch (err) {
-        console.error('Error loading project data:', err);
+        console.error('❌ [EDITOR_LOAD] Error loading project data:', {
+          error: err,
+          errorMessage: (err as Error)?.message,
+          errorStack: (err as Error)?.stack,
+          userId: user.id,
+          projectId,
+          isTestMode,
+          bypassAuth
+        });
+        
+        // Try graceful degradation
+        try {
+          console.log('🛡️ [GRACEFUL_DEGRADATION] Attempting fallback...');
+          const fallbackResult = await GracefulDegradationService.handleServiceError(err as Error, 'database');
+          if (fallbackResult.fallbackService) {
+            console.log('🛡️ [GRACEFUL_DEGRADATION] Switched to fallback service:', fallbackResult);
+            // TODO: Handle graceful degradation with memoized LocalStorageManager
+            setIsTestMode(true);
+            // For now, continue with the error since we can't change memoized value
+          }
+        } catch (fallbackError) {
+          console.error('❌ [GRACEFUL_DEGRADATION] Fallback failed:', fallbackError);
+        }
+        
         setError('프로젝트 데이터를 불러오는 중 오류가 발생했습니다.');
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadProjectData();
-  }, [user, projectId]);
+    // Only load data once test mode is initialized (or if not in test mode)
+    if (!bypassAuth || (bypassAuth && localStorageManager !== null)) {
+      loadProjectData();
+    }
+  }, [user, projectId, loading, isTestMode, bypassAuth]);
   
   // Tab state
   const [tabs, setTabs] = useState<Array<{
@@ -162,10 +416,21 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
         try {
           setSaveStatus('saving');
           
-          // Update document in database
-          const updatedDocument = await documentService.updateDocument(currentDocument.id, {
-            content: content
-          });
+          let updatedDocument = null;
+          
+          if (isTestMode && localStorageManager) {
+            // Test Mode: Use LocalStorageManager
+            console.log('🧪 Test Mode: Auto-saving document to LocalStorageManager');
+            updatedDocument = await localStorageManager.updateDocument(currentDocument.id, {
+              content: content
+            });
+          } else {
+            // Normal Mode: Use Supabase service
+            console.log('📊 Normal Mode: Auto-saving document to Supabase');
+            updatedDocument = await documentService.updateDocument(currentDocument.id, {
+              content: content
+            });
+          }
           
           if (updatedDocument) {
             // Update local state
@@ -189,7 +454,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       
       return () => clearTimeout(timeout);
     }
-  }, [content, isDirty, currentDocument]);
+  }, [content, isDirty, currentDocument, isTestMode]);
   
   const handleContentChange = (newContent: string) => {
     setContent(newContent);
@@ -378,13 +643,29 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
     if (!project) return;
 
     try {
-      const newDocument = await documentService.createDocument({
-        project_id: project.id,
-        title: title,
-        document_type: documentType,
-        content: '',
-        order_index: documents.length
-      });
+      let newDocument = null;
+      
+      if (isTestMode && localStorageManager) {
+        // Test Mode: Use LocalStorageManager
+        console.log('🧪 Test Mode: Creating document in LocalStorageManager');
+        newDocument = await localStorageManager.createDocument({
+          project_id: project.id,
+          title: title,
+          document_type: documentType,
+          content: '',
+          order_index: documents.length
+        });
+      } else {
+        // Normal Mode: Use Supabase service
+        console.log('📊 Normal Mode: Creating document in Supabase');
+        newDocument = await documentService.createDocument({
+          project_id: project.id,
+          title: title,
+          document_type: documentType,
+          content: '',
+          order_index: documents.length
+        });
+      }
 
       if (newDocument) {
         // Add to documents list
@@ -412,18 +693,90 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
   
   return (
     <ProtectedRoute>
-      <div className={cn(
-        "h-screen flex flex-col bg-gray-950",
-        focusMode && "focus-mode"
-      )}>
-        {/* Loading State */}
-        {isLoading && (
-          <div className="h-screen flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-400 mx-auto mb-4"></div>
-              <p className="text-gray-400">프로젝트를 불러오는 중...</p>
+      <TestModeContext.Provider value={{ isTestMode, localStorageManager }}>
+        <div className={cn(
+          "h-screen flex flex-col bg-gray-950",
+          focusMode && "focus-mode"
+        )}>
+          {/* Test Mode Indicator */}
+          {isTestMode && (
+            <div className="bg-yellow-500 text-black text-center py-1 text-xs font-medium">
+              🧪 테스트 모드 - 모든 데이터는 로컬에 저장됩니다
             </div>
-          </div>
+          )}
+          
+          {/* Loading State - Skeleton UI to prevent CLS */}
+        {isLoading && (
+          <>
+            {/* Header Skeleton */}
+            <header className="border-b border-white/[0.08] bg-gray-950/50 backdrop-blur-xl">
+              <div className="flex items-center justify-between px-4 py-2">
+                <div className="flex items-center gap-4">
+                  <div className="w-20 h-8 bg-gray-800 rounded animate-pulse"></div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 bg-gray-800 rounded animate-pulse"></div>
+                    <div className="w-32 h-6 bg-gray-800 rounded animate-pulse"></div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-16 h-6 bg-gray-800 rounded animate-pulse"></div>
+                  <div className="w-20 h-8 bg-gray-800 rounded animate-pulse"></div>
+                  <div className="w-8 h-8 bg-gray-800 rounded animate-pulse"></div>
+                </div>
+              </div>
+            </header>
+            
+            {/* Main Editor Skeleton */}
+            <div className="flex-1 flex">
+              {/* Left Panel Skeleton */}
+              <div className="w-80 border-r border-white/[0.08] bg-gray-950/30 p-4 space-y-4">
+                <div className="space-y-2">
+                  <div className="w-24 h-4 bg-gray-800 rounded animate-pulse"></div>
+                  <div className="w-full h-6 bg-gray-800 rounded animate-pulse"></div>
+                </div>
+                <div className="space-y-2">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="w-full h-8 bg-gray-800 rounded animate-pulse"></div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Center Panel Skeleton */}
+              <div className="flex-1 flex flex-col">
+                {/* Tab Bar Skeleton */}
+                <div className="border-b border-white/[0.08] p-2">
+                  <div className="w-32 h-8 bg-gray-800 rounded animate-pulse"></div>
+                </div>
+                {/* Editor Content Skeleton */}
+                <div className="flex-1 p-4 space-y-3">
+                  {[...Array(10)].map((_, i) => (
+                    <div key={i} className={`h-4 bg-gray-800 rounded animate-pulse ${
+                      i % 3 === 0 ? 'w-3/4' : i % 3 === 1 ? 'w-full' : 'w-5/6'
+                    }`}></div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Right Panel Skeleton */}
+              <div className="w-80 border-l border-white/[0.08] bg-gray-950/30 p-4 space-y-4">
+                <div className="w-20 h-4 bg-gray-800 rounded animate-pulse"></div>
+                <div className="space-y-2">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="w-full h-12 bg-gray-800 rounded animate-pulse"></div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            
+            {/* Status Bar Skeleton */}
+            <div className="border-t border-white/[0.08] bg-gray-950/50 px-4 py-2 flex justify-between items-center">
+              <div className="flex items-center gap-4">
+                <div className="w-24 h-4 bg-gray-800 rounded animate-pulse"></div>
+                <div className="w-16 h-4 bg-gray-800 rounded animate-pulse"></div>
+              </div>
+              <div className="w-12 h-4 bg-gray-800 rounded animate-pulse"></div>
+            </div>
+          </>
         )}
 
         {/* Error State */}
@@ -583,7 +936,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       {/* Status Bar */}
       {!focusMode && (
         <StatusBar
-          documentTitle={document.title}
+          documentTitle={currentDocument?.title || ''}
           wordCount={wordCount}
           saveStatus={saveStatus}
         />
@@ -593,7 +946,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       <FocusModeTimer
         isActive={focusMode}
         onEnd={handleFocusSessionEnd}
-        userId={user.id}
+        userId={user?.id || ''}
         projectId={projectId}
         currentWordCount={wordCount}
       />
@@ -610,7 +963,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       {/* Focus Stats Dialog */}
       {showFocusStats && (
         <FocusStats
-          userId={user.id}
+          userId={user?.id || ''}
           projectId={projectId}
           onClose={() => setShowFocusStats(false)}
         />
@@ -633,7 +986,13 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       )}
           </>
         )}
-      </div>
+        </div>
+      </TestModeContext.Provider>
     </ProtectedRoute>
   );
+}
+
+// Export TestModeContext hook for child components to use
+export function useTestMode() {
+  return useContext(TestModeContext);
 }

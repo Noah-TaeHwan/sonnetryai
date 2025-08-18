@@ -12,12 +12,25 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, redirectTo = '/login' }: ProtectedRouteProps) {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  
+  // 개발 환경에서 인증 우회 (테스트용)
+  const bypassAuth = import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING === 'true';
 
   useEffect(() => {
+    if (bypassAuth) {
+      // 테스트 모드에서는 인증 체크 우회
+      return;
+    }
+    
     if (!loading && !user) {
       navigate(redirectTo);
     }
-  }, [user, loading, navigate, redirectTo]);
+  }, [user, loading, navigate, redirectTo, bypassAuth]);
+
+  // 테스트 모드에서는 즉시 children 렌더링
+  if (bypassAuth) {
+    return <>{children}</>;
+  }
 
   // Show loading spinner while checking auth
   if (loading) {

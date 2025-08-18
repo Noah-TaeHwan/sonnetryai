@@ -98,6 +98,12 @@ export class AIChatService {
    * Gets all chat sessions for a project
    */
   static async getChatSessions(projectId: string): Promise<ChatSession[]> {
+    // Test mode check: skip Supabase API calls
+    if (this.isTestMode()) {
+      console.log('🧪 Test Mode: Skipping getChatSessions, returning empty array');
+      return [];
+    }
+
     const { data, error } = await supabase
       .from('chat_sessions')
       .select('*')
@@ -109,6 +115,15 @@ export class AIChatService {
     }
 
     return data || [];
+  }
+
+  /**
+   * Check if we're in test mode (bypassAuth enabled)
+   */
+  private static isTestMode(): boolean {
+    if (typeof window === 'undefined') return false;
+    const bypassAuth = new URLSearchParams(window.location.search).get('bypassAuth');
+    return bypassAuth === 'true';
   }
 
   /**

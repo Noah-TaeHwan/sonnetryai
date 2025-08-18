@@ -8,6 +8,7 @@ import { useAuth } from "~/lib/auth-context";
 import { useNotification } from "~/lib/notification-context";
 import { projectService, realtimeService, serviceInfo } from "~/lib/database";
 import type { Project } from "~/lib/database.types";
+import { persistentLogger } from "~/lib/persistent-logger";
 import { 
   Plus,
   Upload,
@@ -379,7 +380,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   // Global error handler for debugging
   useEffect(() => {
     const handleError = (event: ErrorEvent) => {
-      console.error('🚨 Global JavaScript Error:', {
+      persistentLogger.error('GLOBAL', '🚨 Global JavaScript Error', {
         message: event.message,
         filename: event.filename,
         lineno: event.lineno,
@@ -389,7 +390,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     };
 
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      console.error('🚨 Unhandled Promise Rejection:', event.reason);
+      persistentLogger.error('GLOBAL', '🚨 Unhandled Promise Rejection', event.reason);
     };
 
     window.addEventListener('error', handleError);
@@ -401,52 +402,128 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     };
   }, []);
 
-  // Debug: Track modal and form state changes
+  // 🛡️ 전역 페이지 새로고침 방지 보호막
   useEffect(() => {
-    console.log('🔍 NewProject state changed:', newProject);
-    console.log('🔍 Button should be enabled:', !!(newProject.title && newProject.title.trim()));
-  }, [newProject]);
-
-  useEffect(() => {
-    console.log('🚪 Modal state changed:', { 
-      showNewProjectModal, 
-      newProjectState: newProject,
-      timestamp: new Date().toISOString()
-    });
+    let isProjectCreating = false;
+    
+    const preventRefresh = (e: BeforeUnloadEvent) => {
+      if (showNewProjectModal || isProjectCreating) {
+        persistentLogger.warn('REFRESH', '🚨 Page refresh attempt blocked - project creation in progress');
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+    
+    const preventFormSubmit = (e: Event) => {
+      if (showNewProjectModal) {
+        persistentLogger.warn('FORM', '🚨 Form submission attempt blocked');
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+    };
+    
+    // 전역 이벤트 리스너 등록
+    window.addEventListener('beforeunload', preventRefresh);
+    document.addEventListener('submit', preventFormSubmit, true);
+    
+    // 프로젝트 생성 시작/완료 추적
+    const originalHandleCreateProject = handleCreateProject;
+    
+    return () => {
+      window.removeEventListener('beforeunload', preventRefresh);
+      document.removeEventListener('submit', preventFormSubmit, true);
+    };
   }, [showNewProjectModal]);
+
 
   // Load projects when user is authenticated
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      persistentLogger.info('AUTH', '⏸️ User not authenticated, skipping project load');
+      return;
+    }
 
     const loadProjects = async () => {
+      const startTime = Date.now();
+      
       try {
         setIsLoadingProjects(true);
         setProjectsError(null);
         
+        persistentLogger.info('DASHBOARD', '🚀 Starting project loading process', {
+          userId: user.id,
+          userEmail: user.email,
+          timestamp: new Date().toISOString()
+        });
+        
         // Wait for data service initialization to complete
-        console.log('🔄 Starting data service initialization...');
+        persistentLogger.info('SERVICE', '🔄 Starting data service initialization...');
         await serviceInfo.waitForInitialization();
-        console.log('✅ Data service initialization completed');
+        persistentLogger.info('SERVICE', '✅ Data service initialization completed');
         
         // Get current adapter info and update state
         const currentAdapterInfo = serviceInfo.getCurrentAdapter();
-        console.log('📊 Current adapter info:', currentAdapterInfo);
+        persistentLogger.info('SERVICE', '🔍 Current adapter info', {
+          name: currentAdapterInfo.name,
+          isOnline: currentAdapterInfo.isOnline,
+          supportsRealtime: currentAdapterInfo.supportsRealtime
+        });
         setAdapterInfo(currentAdapterInfo);
         
+        // Log environment variables (safely)
+        persistentLogger.debug('ENV', '🔧 Environment check', {
+          hasSupabaseUrl: !!import.meta.env.VITE_SUPABASE_URL,
+          hasSupabaseKey: !!import.meta.env.VITE_SUPABASE_ANON_KEY,
+          bypassAuth: import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING
+        });
+        
+        persistentLogger.info('PROJECTS', '📥 Fetching user projects...', { userId: user.id });
         const userProjects = await projectService.getUserProjects(user.id);
+        
+        persistentLogger.info('PROJECTS', '✅ Projects loaded successfully', {
+          projectCount: userProjects.length,
+          projects: userProjects.map(p => ({
+            id: p.id,
+            title: p.title,
+            projectType: p.project_type,
+            wordCount: p.current_word_count,
+            updatedAt: p.updated_at
+          })),
+          loadTime: Date.now() - startTime + 'ms'
+        });
+        
         setProjects(userProjects);
       } catch (error) {
-        console.error('❌ Error loading projects:', error);
-        console.error('Error details:', {
+        const errorDetails = {
           message: error.message,
           stack: error.stack,
-          user: user?.id,
-          adapterInfo: serviceInfo?.getCurrentAdapter?.()
-        });
-        setProjectsError('프로젝트를 불러오는 중 오류가 발생했습니다: ' + error.message);
+          userId: user?.id,
+          userEmail: user?.email,
+          adapterInfo: serviceInfo?.getCurrentAdapter?.(),
+          loadTime: Date.now() - startTime + 'ms',
+          errorType: error.constructor.name
+        };
+        
+        persistentLogger.error('PROJECTS', '❌ Error loading projects', errorDetails);
+        
+        // More specific error messages based on error type
+        let userMessage = '프로젝트를 불러오는 중 오류가 발생했습니다';
+        if (error.message.includes('Network')) {
+          userMessage = '네트워크 연결 오류가 발생했습니다. 인터넷 연결을 확인해주세요.';
+        } else if (error.message.includes('authentication') || error.message.includes('auth')) {
+          userMessage = '인증 오류가 발생했습니다. 다시 로그인해주세요.';
+        } else if (error.message.includes('database') || error.message.includes('supabase')) {
+          userMessage = '데이터베이스 연결 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+        }
+        
+        setProjectsError(`${userMessage}: ${error.message}`);
       } finally {
         setIsLoadingProjects(false);
+        persistentLogger.debug('PROJECTS', '🏁 Project loading completed', {
+          duration: Date.now() - startTime + 'ms'
+        });
       }
     };
 
@@ -529,17 +606,51 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   };
 
   const handleCreateProject = async () => {
-    console.log('🚀 handleCreateProject called - START');
+    const startTime = Date.now();
+    
+    // 테스트 모드에서 user가 없으면 임시 user 생성
+    const bypassAuth = import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING === 'true';
+    let effectiveUser = user;
+    
+    persistentLogger.info('PROJECT_CREATE', '🚀 Starting project creation process', {
+      title: newProject.title,
+      projectType: newProject.projectType,
+      genre: newProject.genre,
+      hasUser: !!user,
+      bypassAuth,
+      timestamp: new Date().toISOString()
+    });
     
     if (!user) {
-      console.error('❌ No user found for project creation');
-      return;
+      if (bypassAuth) {
+        persistentLogger.warn('PROJECT_CREATE', '🧪 Using test mode - creating temporary user');
+        effectiveUser = {
+          id: 'test-user-id',
+          email: 'test@example.com',
+          aud: 'authenticated',
+          role: 'authenticated',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          user_metadata: {},
+          app_metadata: {}
+        };
+      } else {
+        persistentLogger.error('PROJECT_CREATE', '❌ No user found for project creation');
+        showError('사용자 인증이 필요합니다. 다시 로그인해주세요.');
+        return;
+      }
     }
 
     try {
-      console.log('🚀 Starting project creation...');
-      console.log('👤 User ID:', user.id);
-      console.log('📝 New project data:', newProject);
+      persistentLogger.info('PROJECT_CREATE', '📝 Preparing project data', {
+        effectiveUserId: effectiveUser.id,
+        projectData: {
+          title: newProject.title,
+          description: newProject.description,
+          projectType: newProject.projectType,
+          genre: newProject.genre
+        }
+      });
       
       const projectData = {
         title: newProject.title,
@@ -548,16 +659,80 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
         genre: mapGenreToDb(newProject.genre),
         target_word_count: 50000 // Default target
       };
-      
-      console.log('🔄 Mapped project data:', projectData);
-      console.log('📊 Current adapter info:', serviceInfo.getCurrentAdapter());
 
-      const createdProject = await projectService.createProject(user.id, projectData);
-      console.log('✅ Project created successfully:', createdProject);
+      let createdProject;
+      if (bypassAuth) {
+        // 테스트 모드: 로컬 임시 프로젝트 생성 (UUID 형식 사용)
+        createdProject = {
+          id: crypto.randomUUID(),
+          user_id: effectiveUser.id,
+          title: projectData.title,
+          description: projectData.description,
+          project_type: projectData.project_type,
+          genre: projectData.genre,
+          current_word_count: 0,
+          target_word_count: projectData.target_word_count,
+          status: 'draft',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          settings: {
+            language: 'ko',
+            theme: 'dark',
+            autoSave: true,
+            autoSaveInterval: 2000,
+            notifications: true
+          },
+          metadata: {}
+        };
+        console.log('🧪 [TEST_MODE] Created temporary project:', createdProject.id);
+      } else {
+        createdProject = await projectService.createProject(effectiveUser.id, projectData);
+      }
       
+      // 클라이언트 사이드 검증
       if (createdProject) {
+        // 배열 응답 처리
+        let validatedProject = createdProject;
+        if (Array.isArray(createdProject)) {
+          console.warn('🔧 Array response detected, using first element');
+          validatedProject = createdProject[0];
+          if (!validatedProject) {
+            showError('프로젝트 생성에 실패했습니다 (빈 배열 응답)');
+            return;
+          }
+        }
+
+        // 🔧 강화된 ID 검증 (critical error check)
+        if (validatedProject.id === effectiveUser.id) {
+          console.error('🚨 [CRITICAL] Project ID equals User ID!', {
+            projectId: validatedProject.id,
+            userId: effectiveUser.id
+          });
+          showError('프로젝트 생성 중 데이터베이스 오류가 발생했습니다. 페이지를 새로고침한 후 다시 시도해주세요.');
+          return;
+        }
+
+        // 🔧 UUID 형식 검증
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(validatedProject.id)) {
+          console.error('🚨 [INVALID_UUID] Project ID is not a valid UUID:', validatedProject.id);
+          showError('프로젝트 생성 중 데이터 형식 오류가 발생했습니다. 다시 시도해주세요.');
+          return;
+        }
+
+        // 필수 필드 검증
+        if (!validatedProject.id || !validatedProject.title || !validatedProject.user_id) {
+          console.error('Project missing required fields:', {
+            hasId: !!validatedProject.id,
+            hasTitle: !!validatedProject.title,
+            hasUserId: !!validatedProject.user_id
+          });
+          showError('프로젝트 생성에 실패했습니다 (필수 필드 누락)');
+          return;
+        }
+
         // Add to local state for immediate UI update
-        setProjects(prev => [createdProject, ...prev]);
+        setProjects(prev => [validatedProject, ...prev]);
         setShowNewProjectModal(false);
         
         // Reset form
@@ -568,20 +743,41 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           description: ''
         });
 
-        // Navigate to the new project immediately
-        navigate(`/editor/${createdProject.id}`);
+        if (process.env.NODE_ENV === 'development') {
+          persistentLogger.info('PROJECT_CREATE', '✅ Project created successfully!');
+        }
+
+        // 📝 에디터로 자동 이동 - 글쓰기 SaaS의 핵심 워크플로우
+        navigate(`/editor/${validatedProject.id}`);
       } else {
-        console.error('❌ Project creation returned null/undefined');
+        console.error('Project creation returned null/undefined');
         showError('프로젝트가 생성되지 않았습니다. 다시 시도해주세요.');
       }
     } catch (error) {
-      console.error('❌ Error creating project:', error);
-      console.error('Error details:', {
-        message: error.message,
-        stack: error.stack,
-        adapterInfo: serviceInfo.getCurrentAdapter()
-      });
-      showError(t('dashboard.errors.createProject') + ': ' + error.message);
+      console.error('Error creating project:', error.message);
+      
+      // 🔧 구체적인 오류 메시지 제공
+      let errorMessage = t('dashboard.errors.createProject');
+      
+      if (error.message.includes('Database configuration error')) {
+        errorMessage = '데이터베이스 설정 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+      } else if (error.message.includes('Unable to create project with unique ID')) {
+        errorMessage = '고유 프로젝트 ID 생성에 실패했습니다. 페이지를 새로고침한 후 다시 시도해주세요.';
+      } else if (error.message.includes('Failed to create project')) {
+        errorMessage = '프로젝트 생성 중 오류가 발생했습니다. 네트워크 연결을 확인하고 다시 시도해주세요.';
+      } else if (error.message.includes('Invalid project ID format')) {
+        errorMessage = '프로젝트 데이터 형식 오류가 발생했습니다. 다시 시도해주세요.';
+      } else if (error.message.includes('Critical database integrity issue')) {
+        errorMessage = '데이터베이스 무결성 오류가 발생했습니다. 관리자에게 문의해주세요.';
+      } else {
+        errorMessage = errorMessage + ': ' + error.message;
+      }
+      
+      showError(errorMessage);
+      
+      if (process.env.NODE_ENV === 'development') {
+        persistentLogger.error('PROJECT_CREATE', 'Error creating project', { error: error.message });
+      }
     }
   };
 
@@ -860,7 +1056,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                   onDelete={() => handleDeleteProject(project)}
                 />
               ))}
-              <SmartImportCard />
+              <SmartImportCard key="smart-import" />
             </>
           )}
         </div>
@@ -869,19 +1065,17 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       {/* New Project Modal */}
       <Dialog 
         open={showNewProjectModal} 
-        onOpenChange={(open) => {
-          console.log('📱 Modal state change:', { open, from: showNewProjectModal, to: open });
-          setShowNewProjectModal(open);
-        }}
+        onOpenChange={setShowNewProjectModal}
       >
         <DialogContent className="bg-gray-900/95 backdrop-blur-lg border-gray-700 text-white max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">{t('dashboard.createNewProject')}</DialogTitle>
-            <DialogDescription className="text-gray-300">
-              {t('dashboard.createProjectDescription')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-6 py-4">
+          <div>
+            <DialogHeader>
+              <DialogTitle className="text-2xl">{t('dashboard.createNewProject')}</DialogTitle>
+              <DialogDescription className="text-gray-300">
+                {t('dashboard.createProjectDescription')}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
             {/* Project Title */}
             <div>
               <Label htmlFor="title" className="text-gray-300 mb-2 block">
@@ -891,15 +1085,15 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 id="title"
                 value={newProject.title}
                 onChange={(e) => {
-                  const newTitle = e.target.value;
-                  console.log('📝 Title changed:', { 
-                    from: newProject.title, 
-                    to: newTitle, 
-                    length: newTitle.length,
-                    trimmedLength: newTitle.trim().length,
-                    willEnableButton: !!(newTitle && newTitle.trim())
-                  });
-                  setNewProject({ ...newProject, title: newTitle });
+                  setNewProject({ ...newProject, title: e.target.value });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (newProject.title && newProject.title.trim()) {
+                      handleCreateProject();
+                    }
+                  }
                 }}
                 placeholder={t('dashboard.projectTitlePlaceholder')}
                 className="bg-white/[0.03] border-white/[0.08] text-white placeholder:text-gray-500 h-11"
@@ -940,10 +1134,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
                 </Label>
                 <Select
                   value={newProject.genre}
-                  onValueChange={(value) => {
-                    console.log('🎨 Genre selected:', value);
-                    setNewProject({ ...newProject, genre: value });
-                  }}
+                  onValueChange={(value) => setNewProject({ ...newProject, genre: value })}
                 >
                   <SelectTrigger className="bg-white/[0.03] border-white/[0.08] text-white h-11">
                     <SelectValue placeholder={t('dashboard.selectGenre')} />
@@ -985,45 +1176,38 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowNewProjectModal(false)}
-              className="border-gray-500 text-white hover:text-white hover:bg-white/10 hover:border-gray-400 transition-all"
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={(e) => {
-                console.log('🔘 Create button clicked!');
-                console.log('🔍 Event object:', e);
-                console.log('🔍 Button disabled state:', !newProject.title);
-                console.log('🔍 newProject.title value:', `"${newProject.title}"`);
-                console.log('🔍 newProject.title.trim() length:', newProject.title?.trim()?.length || 0);
-                console.log('🔍 Current newProject state:', newProject);
-                console.log('🔍 Genre value analysis:', {
-                  original: newProject.genre,
-                  trimmed: newProject.genre?.trim(),
-                  isEmpty: !newProject.genre || newProject.genre.trim() === '',
-                  willMapTo: mapGenreToDb(newProject.genre)
-                });
-                console.log('🔍 Button element:', e.currentTarget);
-                console.log('🔍 Button disabled attribute:', e.currentTarget.disabled);
-                
-                // Form validation logging
-                try {
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowNewProjectModal(false)}
+                className="border-gray-500 text-white hover:text-white hover:bg-white/10 hover:border-gray-400 transition-all"
+              >
+                {t('common.cancel')}
+              </Button>
+              <div
+                className={`btn-premium text-white cursor-pointer select-none inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring h-9 px-4 py-2 ${
+                  !newProject.title || !newProject.title.trim() 
+                    ? 'opacity-50 cursor-not-allowed' 
+                    : 'hover:bg-primary/90'
+                }`}
+                onClick={(e) => {
+                  // 비활성화 상태에서는 아무것도 하지 않음
+                  if (!newProject.title || !newProject.title.trim()) {
+                    return;
+                  }
+                  
+                  e.preventDefault();
+                  e.stopPropagation();
+                  
+                  // 즉시 실행
                   handleCreateProject();
-                } catch (error) {
-                  console.error('❌ Error in button click handler:', error);
-                  throw error;
-                }
-              }}
-              className="btn-premium text-white"
-              disabled={!newProject.title || !newProject.title.trim()}
-            >
-              {t('common.create')}
-            </Button>
-          </DialogFooter>
+                }}
+              >
+                {t('common.create')}
+              </div>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -1129,14 +1313,24 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </div>
           <DialogFooter>
             <Button
+              type="button"
               variant="outline"
-              onClick={() => setShowEditProjectModal(false)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowEditProjectModal(false);
+              }}
               className="border-gray-500 text-white hover:text-white hover:bg-white/10 hover:border-gray-400 transition-all"
             >
               {t('common.cancel')}
             </Button>
             <Button
-              onClick={handleSaveProject}
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSaveProject();
+              }}
               className="btn-premium text-white"
               disabled={!editProject.title}
             >
@@ -1145,6 +1339,46 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Debug Panel for Development */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="fixed bottom-4 right-4 bg-black/90 text-white p-4 rounded-lg text-xs max-w-md max-h-48 overflow-auto z-50">
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-bold">🔍 Debug Logs</span>
+            <div className="flex gap-1">
+              <button 
+                onClick={() => {
+                  const logs = (window as any).debugLogs?.export?.() || 'No logs available';
+                  navigator.clipboard.writeText(logs);
+                  alert('Debug logs copied to clipboard!');
+                }}
+                className="bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-xs"
+              >
+                Copy
+              </button>
+              <button 
+                onClick={() => {
+                  const logs = (window as any).debugLogs?.export?.() || 'No logs available';
+                  const blob = new Blob([logs], { type: 'text/plain' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `sonnetry-debug-${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}.txt`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  alert('Debug logs downloaded!');
+                }}
+                className="bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-xs"
+              >
+                Download
+              </button>
+            </div>
+          </div>
+          <div id="debug-log-display" className="space-y-1 max-h-32 overflow-y-auto">
+            {/* 로그가 여기에 실시간으로 표시됩니다 */}
+          </div>
+        </div>
+      )}
       </div>
     </ProtectedRoute>
   );

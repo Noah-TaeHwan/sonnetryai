@@ -13,3 +13,17 @@
 *.log
 package.json.backup.*
 LICENSE-THIRD-PARTY.md
+
+# Test artifacts
+/playwright-report/
+/test-results/
+
+# Temporary files
+TASK_*.md
+*AUDIT_REPORT.md
+autopilot-workflow-test.js
+check-database-schema.js
+test-auth-flow.js
+test-supabase-connection.js
+setup-profile-trigger.js
+debug.log

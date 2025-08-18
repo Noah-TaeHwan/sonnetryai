@@ -12,6 +12,7 @@ export interface APICallOptions {
   fallbackService?: string;
   timeout?: number;
   showUserNotification?: boolean;
+  disableCache?: boolean;
 }
 
 export interface APIResponse<T> {
@@ -44,27 +45,30 @@ export class APIErrorHandler {
       retryDelay = 1000,
       enableFallback = true,
       timeout = 10000,
-      showUserNotification = true
+      showUserNotification = true,
+      disableCache = false
     } = options;
 
     const startTime = Date.now();
     let lastError: Error;
     let retryCount = 0;
 
-    // Check cache first
+    // Check cache first (skip if disabled)
     const cacheKey = this.generateCacheKey(serviceName, apiCall.toString());
-    const cachedResult = this.getFromCache<T>(cacheKey);
-    if (cachedResult) {
-      return {
-        success: true,
-        data: cachedResult,
-        source: 'cache',
-        metadata: {
-          responseTime: Date.now() - startTime,
-          retryCount: 0,
-          fromCache: true
-        }
-      };
+    if (!disableCache) {
+      const cachedResult = this.getFromCache<T>(cacheKey);
+      if (cachedResult) {
+        return {
+          success: true,
+          data: cachedResult,
+          source: 'cache',
+          metadata: {
+            responseTime: Date.now() - startTime,
+            retryCount: 0,
+            fromCache: true
+          }
+        };
+      }
     }
 
     // Try API call with retries
@@ -78,8 +82,10 @@ export class APIErrorHandler {
           )
         ]);
 
-        // Cache successful result
-        this.setCache(cacheKey, result, this.DEFAULT_CACHE_TTL);
+        // Cache successful result (skip if disabled)
+        if (!disableCache) {
+          this.setCache(cacheKey, result, this.DEFAULT_CACHE_TTL);
+        }
 
         return {
           success: true,
@@ -166,7 +172,7 @@ export class APIErrorHandler {
   }
 
   /**
-   * Wrap Supabase calls
+   * Wrap Supabase calls with improved data normalization
    */
   static async handleSupabaseCall<T>(
     supabaseCall: () => Promise<{ data: T; error: any }>,
@@ -175,10 +181,48 @@ export class APIErrorHandler {
     return this.handleAPICall(
       async () => {
         const result = await supabaseCall();
+        
+        // Enhanced logging for debugging (only in debug mode)
+        if (import.meta.env.VITE_DEBUG_API === 'true') {
+          console.log('🔍 [SUPABASE_RAW_RESULT]', {
+            hasData: !!result.data,
+            hasError: !!result.error,
+            dataType: typeof result.data,
+            dataLength: Array.isArray(result.data) ? result.data.length : 'not array',
+            dataConstructor: result.data?.constructor?.name,
+            dataKeys: result.data && typeof result.data === 'object' ? Object.keys(result.data) : 'n/a',
+            errorMessage: result.error?.message
+          });
+        }
+        
         if (result.error) {
           throw new Error(result.error.message || 'Supabase error');
         }
-        return result.data;
+        
+        // Return data as-is - Supabase returns correct structure
+        let normalizedData = result.data;
+        
+        // Only handle wrapper objects with data property (edge case)
+        if (normalizedData && typeof normalizedData === 'object' && !Array.isArray(normalizedData)) {
+          // Check if it's a wrapped object with data property
+          if (normalizedData.hasOwnProperty('data') && Array.isArray((normalizedData as any).data)) {
+            if (import.meta.env.VITE_DEBUG_API === 'true') {
+              console.log('🔧 [DATA_NORMALIZATION] Extracting data from wrapper object');
+            }
+            normalizedData = (normalizedData as any).data as T;
+          }
+        }
+        
+        if (import.meta.env.VITE_DEBUG_API === 'true') {
+          console.log('✅ [SUPABASE_NORMALIZED]', {
+            originalType: typeof result.data,
+            normalizedType: typeof normalizedData,
+            isArray: Array.isArray(normalizedData),
+            length: Array.isArray(normalizedData) ? normalizedData.length : 'not array'
+          });
+        }
+        
+        return normalizedData;
       },
       'supabase',
       options
@@ -243,18 +287,29 @@ export class APIErrorHandler {
   }
 
   /**
-   * Generate cache key for API call
+   * Generate cache key for API call with enhanced collision prevention
    */
   private static generateCacheKey(serviceName: string, callSignature: string): string {
-    // Simple hash function for cache key
-    let hash = 0;
+    // Create more specific cache key to prevent collisions
+    const timestamp = Date.now();
     const str = `${serviceName}_${callSignature}`;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
+    
+    // Use the full string as key with service prefix to prevent health check collision
+    const cleanSignature = str
+      .replace(/\s+/g, '_')  // Replace spaces with underscores
+      .replace(/[^a-zA-Z0-9_.-]/g, '')  // Remove special characters
+      .substring(0, 200);  // Limit length
+    
+    // Add table name extraction for database queries to create more specific keys
+    let tableIdentifier = '';
+    if (callSignature.includes('.from(')) {
+      const tableMatch = callSignature.match(/\.from\(['"`]([^'"`]+)['"`]\)/);
+      if (tableMatch) {
+        tableIdentifier = `_table_${tableMatch[1]}`;
+      }
     }
-    return `api_cache_${Math.abs(hash)}`;
+    
+    return `api_cache_${serviceName}${tableIdentifier}_${cleanSignature}`;
   }
 
   /**

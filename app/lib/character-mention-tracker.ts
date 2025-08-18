@@ -211,6 +211,12 @@ export class CharacterMentionTracker {
       return this.characterCache.get(projectId)!;
     }
 
+    // Test mode check: skip Supabase API calls
+    if (this.isTestMode()) {
+      console.log('🧪 Test Mode: Skipping getProjectCharacters, returning empty array');
+      return [];
+    }
+
     const { data: characters, error } = await supabase
       .from("characters")
       .select("*")
@@ -224,6 +230,13 @@ export class CharacterMentionTracker {
 
     this.characterCache.set(projectId, characters || []);
     return characters || [];
+  }
+
+  // Check if we're in test mode (bypassAuth enabled)
+  private isTestMode(): boolean {
+    if (typeof window === 'undefined') return false;
+    const bypassAuth = new URLSearchParams(window.location.search).get('bypassAuth');
+    return bypassAuth === 'true';
   }
 
   // Clear cache for a project (call when characters are updated)

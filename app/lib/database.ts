@@ -30,8 +30,8 @@ export const projectService = {
     return dataService.getUserProjects(userId);
   },
 
-  async getProject(projectId: string): Promise<Project | null> {
-    return dataService.getProject(projectId);
+  async getProject(projectId: string, userId?: string): Promise<Project | null> {
+    return dataService.getProject(projectId, userId);
   },
 
   async createProject(userId: string, projectData: Omit<Project, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<Project> {

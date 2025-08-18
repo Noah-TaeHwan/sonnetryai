@@ -54,23 +54,36 @@ export function StoryCard({
       );
       setCharacterActivities(activities);
 
-      // Load locations
-      const { data: locationsData, error: locationsError } = await supabase
-        .from('locations')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('mention_count', { ascending: false, nullsFirst: false });
-
-      if (locationsError) {
-        console.error('Error loading locations:', locationsError);
+      // Test mode check: skip Supabase API calls for locations
+      if (isTestMode()) {
+        console.log('🧪 Test Mode: Skipping locations load, using empty array');
+        setLocations([]);
       } else {
-        setLocations(locationsData || []);
+        // Load locations
+        const { data: locationsData, error: locationsError } = await supabase
+          .from('locations')
+          .select('*')
+          .eq('project_id', projectId)
+          .order('mention_count', { ascending: false, nullsFirst: false });
+
+        if (locationsError) {
+          console.error('Error loading locations:', locationsError);
+        } else {
+          setLocations(locationsData || []);
+        }
       }
     } catch (error) {
       console.error('Error loading story data:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Check if we're in test mode (bypassAuth enabled)
+  const isTestMode = (): boolean => {
+    if (typeof window === 'undefined') return false;
+    const bypassAuth = new URLSearchParams(window.location.search).get('bypassAuth');
+    return bypassAuth === 'true';
   };
 
   const formatLastMention = (timestamp: Date | null): string => {

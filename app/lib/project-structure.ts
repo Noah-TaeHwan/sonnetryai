@@ -73,11 +73,14 @@ export class ProjectStructureManager {
     try {
       const documents = await documentService.getProjectDocuments(this.projectId);
       
+      // Ensure documents is an array before processing (prevent TypeError)
+      const documentsArray = Array.isArray(documents) ? documents : [];
+      
       // Update internal cache
       this.documents.clear();
-      documents.forEach(doc => this.documents.set(doc.id, doc));
+      documentsArray.forEach(doc => this.documents.set(doc.id, doc));
 
-      const structure = this.buildStructureFromDocuments(documents);
+      const structure = this.buildStructureFromDocuments(documentsArray);
       this.notifyListeners(structure);
       return structure;
     } catch (error) {
@@ -156,7 +159,7 @@ export class ProjectStructureManager {
 
       const newDoc = await documentService.createDocument({
         project_id: this.projectId,
-        parent_id: parentId,
+        parent_id: parentId || null,
         title,
         content: content || '',
         document_type: type,
@@ -227,13 +230,10 @@ export class ProjectStructureManager {
   // Delete document
   async deleteDocument(documentId: string): Promise<boolean> {
     try {
-      const success = await documentService.deleteDocument(documentId);
-      if (success) {
-        this.documents.delete(documentId);
-        await this.loadStructure();
-        return true;
-      }
-      return false;
+      await documentService.deleteDocument(documentId);
+      this.documents.delete(documentId);
+      await this.loadStructure();
+      return true;
     } catch (error) {
       console.error('Failed to delete document:', error);
       throw error;
@@ -242,8 +242,7 @@ export class ProjectStructureManager {
 
   // Reorder documents
   async reorderDocuments(
-    documentIds: string[],
-    parentId?: string
+    documentIds: string[]
   ): Promise<boolean> {
     try {
       const updates = documentIds.map((id, index) => ({

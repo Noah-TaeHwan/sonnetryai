@@ -101,10 +101,8 @@ enable_confirmations = false
 # Uncomment to customize the default link used in the `confirmation_url` query parameter used in email templates.
 # confirmation_url = "https://supabase.com/dashboard/project/PROJECT_REF/auth/users"
 
-# Use pre-defined map of claims
-[auth.jwt]
-aud = "authenticated"
-exp = 3600
+# Use pre-defined map of claims (deprecated section removed)
+# [auth.jwt] - This section is no longer supported in current Supabase CLI
 
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,

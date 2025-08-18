@@ -4,7 +4,6 @@
  */
 
 import type { LoaderFunctionArgs } from 'react-router';
-import { json } from 'react-router';
 import { getEnvironmentConfig } from '../../config/environments';
 
 interface HealthCheckResult {
@@ -80,7 +79,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const httpStatus = overallStatus === 'healthy' ? 200 : 
                       overallStatus === 'degraded' ? 200 : 503;
 
-    return json(healthResult, { 
+    return Response.json(healthResult, { 
       status: httpStatus,
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -91,7 +90,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Health check failed:', error);
     
-    return json({
+    return Response.json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
       environment: config.name,

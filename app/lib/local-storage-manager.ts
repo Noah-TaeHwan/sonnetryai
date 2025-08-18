@@ -135,10 +135,10 @@ export class LocalStorageManager {
   }
 
   /**
-   * Generate unique ID
+   * Generate unique ID (UUID format for compatibility with Supabase)
    */
   private generateId(): string {
-    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    return crypto.randomUUID();
   }
 
   /**
@@ -254,6 +254,20 @@ export class LocalStorageManager {
       ...projectData
     };
 
+    // Save project
+    const projectKey = this.getStorageKey('project', project.id);
+    this.saveToStorage(projectKey, project);
+
+    // Update project list
+    await this.updateProjectList(project);
+
+    return project;
+  }
+
+  /**
+   * Save an existing project (for test mode compatibility)
+   */
+  async saveProject(project: Project): Promise<Project> {
     // Save project
     const projectKey = this.getStorageKey('project', project.id);
     this.saveToStorage(projectKey, project);

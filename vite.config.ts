@@ -109,9 +109,6 @@ export default defineConfig({
   
   // Server configuration for development
   server: {
-    // Enable HTTP/2 for better performance
-    https: false,
-    
     // Optimize HMR
     hmr: {
       overlay: true

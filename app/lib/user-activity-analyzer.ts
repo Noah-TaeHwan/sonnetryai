@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { DatabaseErrorHandler } from './graceful-degradation';
+import { GracefulDegradationService } from './graceful-degradation';
 
 export interface TypingSession {
   id?: string;
@@ -279,6 +279,10 @@ class UserActivityAnalyzer {
         if (error.code === 'PGRST205' && process.env.NODE_ENV === 'development') {
           return;
         }
+        // 🚧 typing_sessions 테이블 관련 에러 로그 조용히 처리 (무한 로그 방지)
+        if (error.message?.includes('typing_sessions') || error.code === '42P01') {
+          return;
+        }
         console.error('Error saving typing session:', error);
       }
     } catch (error) {
@@ -302,6 +306,10 @@ class UserActivityAnalyzer {
       if (error) {
         // If typing_sessions table doesn't exist, return default pattern silently
         if (error.code === 'PGRST205') {
+          return this.getDefaultPattern(userId);
+        }
+        // 🚧 typing_sessions 테이블 관련 에러 로그 조용히 처리 (무한 로그 방지)
+        if (error.message?.includes('typing_sessions') || error.code === '42P01') {
           return this.getDefaultPattern(userId);
         }
         console.error('Error fetching typing sessions:', error);
@@ -522,6 +530,10 @@ class UserActivityAnalyzer {
       if (error) {
         // If typing_sessions table doesn't exist, return empty array silently
         if (error.code === 'PGRST205') {
+          return [];
+        }
+        // 🚧 typing_sessions 테이블 관련 에러 로그 조용히 처리 (무한 로그 방지)
+        if (error.message?.includes('typing_sessions') || error.code === '42P01') {
           return [];
         }
         console.error('Error fetching daily stats:', error);

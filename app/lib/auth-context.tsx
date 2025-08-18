@@ -18,6 +18,9 @@ interface AuthContextType extends AuthState {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // 개발 환경에서 인증 우회 (테스트용)
+  const bypassAuth = import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING === 'true';
+  
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -71,6 +74,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const initializeAuth = async () => {
       try {
+        // 테스트 모드에서는 가상 사용자 생성
+        if (bypassAuth) {
+          if (mounted) {
+            const mockUser = {
+              id: 'c77c4391-960f-4db8-a06c-cd5d26d6254a',
+              email: 'test@example.com',
+              aud: 'authenticated',
+              role: 'authenticated',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              user_metadata: {},
+              app_metadata: {}
+            } as User;
+            
+            const mockSession = {
+              access_token: 'mock-token',
+              refresh_token: 'mock-refresh',
+              user: mockUser,
+              expires_at: Date.now() + 3600000,
+              expires_in: 3600,
+              token_type: 'bearer'
+            } as Session;
+            
+            setUser(mockUser);
+            setSession(mockSession);
+            setProfile({
+              id: 'c77c4391-960f-4db8-a06c-cd5d26d6254a',
+              email: 'test@example.com',
+              full_name: 'Test User',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            } as Profile);
+            setLoading(false);
+          }
+          return;
+        }
+
         const { session } = await authService.getSession();
         
         if (mounted) {
