@@ -37,8 +37,13 @@ export function CenterPanel({
   onSaveStatusChange
 }: CenterPanelProps) {
   const { t } = useTranslation();
-  const { settings } = useUserSettings();
+  const { settings, updateSettings } = useUserSettings();
   const ghostTextEnabled = settings.ghostTextEnabled;
+
+  // Toggle Ghost Text setting
+  const setGhostTextEnabled = (enabled: boolean) => {
+    updateSettings({ ghostTextEnabled: enabled });
+  };
 
   const activeTab = tabs.find(tab => tab.id === activeTabId);
   

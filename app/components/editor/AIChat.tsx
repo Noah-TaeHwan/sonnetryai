@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { ScrollArea } from "~/components/ui/scroll-area";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1042,7 +1041,7 @@ export function AIChat({
 
       {/* 세션 목록 */}
       {showSessionList && (
-        <div className="border-b border-white/[0.08] max-h-48 overflow-y-auto">
+        <div className="border-b border-white/[0.08] max-h-48 scrollbar-invisible">
           {sessions.map(session => (
             <div key={session.id} className="border-b border-gray-800/30 last:border-b-0">
               <button
@@ -1097,7 +1096,7 @@ export function AIChat({
       )}
 
       {/* 메시지 영역 */}
-      <ScrollArea ref={scrollAreaRef} className="flex-1 p-3">
+      <div ref={scrollAreaRef} className="flex-1 p-3 scrollbar-invisible">
         <div className="space-y-3">
           {messages.length === 0 ? (
             <div className="text-center py-8">
@@ -1246,7 +1245,7 @@ export function AIChat({
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       {/* 입력 대기열 표시 */}
       {inputQueue.length > 0 && (

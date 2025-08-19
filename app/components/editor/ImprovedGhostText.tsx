@@ -407,6 +407,11 @@ export function ImprovedGhostText({
           minHeight: 'calc(100vh - 200px)',
           tabSize: 2,
           padding: '2rem', // 명시적 padding 설정
+          // Prevent hover-induced layout shifts
+          resize: 'none',
+          transform: 'none',
+          transition: 'none',
+          willChange: 'auto',
           ...style // Merge the passed style prop, allowing it to override defaults if needed
         }}
         onChange={async (e) => {
@@ -505,6 +510,8 @@ export function ImprovedGhostText({
         }}
         className={cn(
           "w-full h-full bg-transparent text-white resize-none focus:outline-none placeholder:text-gray-500",
+          // Prevent hover-induced layout shifts
+          "hover:resize-none hover:transform-none hover:transition-none hover:border-none hover:outline-none",
           className
         )}
         placeholder={placeholder || t("editor.startWriting")}

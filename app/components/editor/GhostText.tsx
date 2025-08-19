@@ -110,21 +110,29 @@ export function GhostText({
   if (!isEnabled || !showSuggestion) return null;
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {showSuggestion && (
         <motion.span
           initial={{ opacity: 0 }}
           animate={{ opacity: 0.5 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ 
+            duration: 0.15, 
+            ease: "easeOut",
+            // Prevent layout shifts during animation
+            layout: false
+          }}
           className={cn(
             "text-gray-500 select-none pointer-events-none",
-            "absolute"
+            "absolute ghost-text-suggestion"
           )}
           style={{
             fontFamily: "inherit",
             fontSize: "inherit",
-            lineHeight: "inherit"
+            lineHeight: "inherit",
+            // Performance optimization
+            willChange: "opacity",
+            contain: "layout"
           }}
         >
           {suggestion}

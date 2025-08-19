@@ -625,7 +625,7 @@ export function ProjectExplorer({
       </div>
 
       {/* Tree Structure */}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="flex-1 scrollbar-invisible p-2">
         {searchQuery && searchResults.length > 0 ? (
           /* Search Results */
           <div className="space-y-1">

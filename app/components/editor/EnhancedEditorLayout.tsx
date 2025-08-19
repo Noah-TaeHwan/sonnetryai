@@ -426,10 +426,10 @@ export function EnhancedEditorLayout({
                 {leftPanel}
               </Panel>
               
-              {/* Left Resize Handle */}
-              <PanelResizeHandle className="group w-1 bg-gray-800 hover:bg-purple-500/50 transition-colors data-[resize-handle-state=drag]:bg-purple-500">
+              {/* Left Resize Handle - Hover effects disabled to prevent editor layout shifts */}
+              <PanelResizeHandle className="group w-1 bg-gray-800 data-[resize-handle-state=drag]:bg-purple-500">
                 <div className="h-full w-full flex items-center justify-center">
-                  <div className="h-8 w-0.5 bg-gray-600 group-hover:bg-purple-400 transition-colors" />
+                  <div className="h-8 w-0.5 bg-gray-600 data-[resize-handle-state=drag]:bg-purple-400" />
                 </div>
               </PanelResizeHandle>
             </>
@@ -448,10 +448,10 @@ export function EnhancedEditorLayout({
           {/* Right Panel */}
           {(screenSize === 'desktop' && !layoutState.rightCollapsed) && (
             <>
-              {/* Right Resize Handle */}
-              <PanelResizeHandle className="group w-1 bg-gray-800 hover:bg-purple-500/50 transition-colors data-[resize-handle-state=drag]:bg-purple-500">
+              {/* Right Resize Handle - Hover effects disabled to prevent editor layout shifts */}
+              <PanelResizeHandle className="group w-1 bg-gray-800 data-[resize-handle-state=drag]:bg-purple-500">
                 <div className="h-full w-full flex items-center justify-center">
-                  <div className="h-8 w-0.5 bg-gray-600 group-hover:bg-purple-400 transition-colors" />
+                  <div className="h-8 w-0.5 bg-gray-600 data-[resize-handle-state=drag]:bg-purple-400" />
                 </div>
               </PanelResizeHandle>
               

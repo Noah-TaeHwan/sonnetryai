@@ -4,6 +4,8 @@
   position: relative;
   width: 100%;
   height: 100%;
+  /* Performance optimization */
+  contain: layout style paint;
 }
 
 .ghost-text-suggestion {
@@ -15,17 +17,18 @@
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
+  /* Performance optimization - only animate opacity */
+  will-change: opacity;
+  contain: layout;
 }
 
-/* Ghost Text Animation */
+/* Ghost Text Animation - Simplified to avoid layout shifts */
 @keyframes ghostTextFadeIn {
   from {
     opacity: 0;
-    transform: translateX(-2px);
   }
   to {
-    opacity: 1;
-    transform: translateX(0);
+    opacity: 0.5;
   }
 }
 
@@ -88,6 +91,23 @@
   background: transparent;
 }
 
+/* Textarea Anti-Hover Styles - Prevent any layout shifts */
+textarea {
+  resize: none !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+textarea:hover {
+  resize: none !important;
+  transform: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
 .ghost-text-overlay {
   position: absolute;
   top: 0;
@@ -99,10 +119,9 @@
   padding: 2rem; /* Match editor padding */
 }
 
-/* Ghost Text Highlight on Hover */
-.ghost-text-suggestion:hover {
-  opacity: 0.7;
-}
+/* Ghost Text Hover - Removed to prevent layout shifts 
+   since pointer-events: none elements shouldn't have hover effects */
+/* .ghost-text-suggestion:hover { opacity: 0.7; } */
 
 /* Tab hint styling */
 .ghost-text-hint {

@@ -164,7 +164,7 @@ export function LeftPanel({
 
       {/* Scrollable Cards Container */}
       <div className={cn(
-        "flex-1 overflow-y-auto p-4 space-y-4",
+        "flex-1 scrollbar-invisible p-4 space-y-4",
         // Apply minimized styling when fast typing
         enableContextAwareness && contextAwareness.typingMetrics.wpm > 40 && "space-y-2"
       )}>

@@ -89,6 +89,41 @@ export function EnhancedTextEditor({
     }
   }, [content]);
 
+  // Debug hover effects
+  const handleMouseEnter = useCallback(() => {
+    if (textareaRef.current) {
+      const textarea = textareaRef.current;
+      const computedStyle = window.getComputedStyle(textarea);
+      console.log('🔍 [HOVER DEBUG] Mouse Enter - Textarea Styles:', {
+        width: textarea.offsetWidth,
+        height: textarea.offsetHeight,
+        padding: computedStyle.padding,
+        border: computedStyle.border,
+        resize: computedStyle.resize,
+        transform: computedStyle.transform,
+        transition: computedStyle.transition,
+        boxSizing: computedStyle.boxSizing
+      });
+    }
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    if (textareaRef.current) {
+      const textarea = textareaRef.current;
+      const computedStyle = window.getComputedStyle(textarea);
+      console.log('🔍 [HOVER DEBUG] Mouse Leave - Textarea Styles:', {
+        width: textarea.offsetWidth,
+        height: textarea.offsetHeight,
+        padding: computedStyle.padding,
+        border: computedStyle.border,
+        resize: computedStyle.resize,
+        transform: computedStyle.transform,
+        transition: computedStyle.transition,
+        boxSizing: computedStyle.boxSizing
+      });
+    }
+  }, []);
+
   // Handle text changes
   const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value;
@@ -260,17 +295,29 @@ export function EnhancedTextEditor({
   };
 
   return (
-    <div className="flex flex-col w-full h-full">
+    <div 
+      className="flex flex-col w-full h-full"
+      onMouseEnter={() => console.log('🔍 [HOVER DEBUG] Container div mouseenter')}
+      onMouseLeave={() => console.log('🔍 [HOVER DEBUG] Container div mouseleave')}
+    >
       {/* Main editor area */}
-      <div className="relative flex-1">
+      <div 
+        className="relative flex-1"
+        onMouseEnter={() => console.log('🔍 [HOVER DEBUG] Editor area div mouseenter')}
+        onMouseLeave={() => console.log('🔍 [HOVER DEBUG] Editor area div mouseleave')}
+      >
         <textarea
           ref={textareaRef}
           value={content}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
           className={cn(
             "w-full h-full bg-transparent text-white resize-none focus:outline-none placeholder:text-gray-500",
             "font-mono text-base leading-relaxed",
+            // Prevent any hover-induced layout shifts
+            "hover:resize-none hover:transform-none hover:transition-none",
             className
           )}
           style={{
@@ -278,7 +325,12 @@ export function EnhancedTextEditor({
             fontSize: '16px',
             lineHeight: '1.8',
             padding: '20px',
-            minHeight: 'calc(100vh - 200px)'
+            minHeight: 'calc(100vh - 200px)',
+            // Force prevent any resize or transform effects
+            resize: 'none',
+            transform: 'none',
+            transition: 'none',
+            willChange: 'auto'
           }}
           placeholder={placeholder || t("editor.startWriting", "Start writing your story...")}
           spellCheck="false"

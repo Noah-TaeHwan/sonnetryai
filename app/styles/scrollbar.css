@@ -28,11 +28,14 @@
   border-radius: 4px;
 }
 
-/* Show scrollbar on hover or when scrolling */
-.scrollbar-hide:hover,
+/* 🚨 HOVER EFFECTS DISABLED - Prevent editor layout shifts
+   Original hover effects were causing layout changes in the editor area
+   when mouse hovers over the scrollable container */
+
+/* .scrollbar-hide:hover,
 .scrollbar-hide:focus-within {
-  scrollbar-width: thin; /* Firefox */
-  scrollbar-color: rgba(156, 163, 175, 0.3) transparent; /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.3) transparent;
 }
 
 .scrollbar-hide:hover::-webkit-scrollbar-thumb,
@@ -56,9 +59,10 @@
 .scrollbar-hide:hover::-webkit-scrollbar-thumb:hover,
 .scrollbar-hide:focus-within::-webkit-scrollbar-thumb:hover {
   background-color: rgba(156, 163, 175, 0.5);
-}
+} */
 
-/* Animation for smooth appearance */
+/* Animation for smooth appearance - DISABLED to prevent layout shifts */
+/*
 @keyframes fadeInScrollbar {
   from {
     opacity: 0;
@@ -71,6 +75,62 @@
 .scrollbar-hide:hover::-webkit-scrollbar-thumb,
 .scrollbar-hide:focus-within::-webkit-scrollbar-thumb {
   animation: fadeInScrollbar 0.3s ease;
+}
+*/
+
+/* Completely invisible scrollbar for sidebars - ZERO visual presence */
+.scrollbar-invisible {
+  overflow-y: scroll !important;
+  /* Firefox - completely hide scrollbar */
+  scrollbar-width: none !important;
+  /* IE and Edge - completely hide scrollbar */
+  -ms-overflow-style: none !important;
+}
+
+/* WebKit browsers - completely hide scrollbar - FORCE OVERRIDE */
+.scrollbar-invisible::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+.scrollbar-invisible::-webkit-scrollbar-track {
+  display: none !important;
+  background: transparent !important;
+}
+
+.scrollbar-invisible::-webkit-scrollbar-thumb {
+  display: none !important;
+  background: transparent !important;
+}
+
+/* Ensure no scrollbar space is reserved */
+.scrollbar-invisible::-webkit-scrollbar-corner {
+  display: none !important;
+  background: transparent !important;
+}
+
+/* Force override global scrollbar styles for sidebar elements */
+.scrollbar-invisible::-webkit-scrollbar-button {
+  display: none !important;
+}
+
+.scrollbar-invisible::-webkit-scrollbar-track-piece {
+  display: none !important;
+}
+
+/* Override Tailwind's overflow-y-auto for sidebar panels */
+.overflow-y-auto.scrollbar-invisible {
+  overflow-y: scroll !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.overflow-y-auto.scrollbar-invisible::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Global scrollbar styles for consistency */
