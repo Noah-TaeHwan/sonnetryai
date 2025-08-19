@@ -650,7 +650,7 @@ export function VirtualizedAIChat({
 
       {/* 세션 목록 */}
       {showSessionList && (
-        <div className="border-b border-white/[0.08] max-h-48 overflow-y-auto">
+        <div className="border-b border-white/[0.08] max-h-48 scrollbar-invisible">
           {sessions.map(session => (
             <button
               key={session.id}
