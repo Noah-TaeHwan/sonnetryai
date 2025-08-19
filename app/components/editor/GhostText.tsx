@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 
 interface GhostTextProps {
@@ -135,6 +136,8 @@ export function GhostText({
 
 // Ghost Text Indicator Component
 export function GhostTextIndicator({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  
   return (
     <div className="flex items-center gap-2 text-xs">
       <div
@@ -144,11 +147,11 @@ export function GhostTextIndicator({ enabled }: { enabled: boolean }) {
         )}
       />
       <span className="text-gray-400">
-        Ghost Text {enabled ? "ON" : "OFF"}
+        {enabled ? t('editor.ghostText.on') : t('editor.ghostText.off')}
       </span>
       {enabled && (
         <span className="text-gray-500">
-          (Tab to accept)
+          ({t('editor.ghostText.tabToAccept')})
         </span>
       )}
     </div>

@@ -211,7 +211,7 @@ export function ExportDialog({
                 <textarea
                   value={exportOptions.customCSS || ''}
                   onChange={(e) => updateOption('customCSS', e.target.value)}
-                  placeholder="/* Add custom CSS here */"
+                  placeholder={t('editor.export.customCssPlaceholder')}
                   className="w-full h-24 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-sm font-mono focus:ring-purple-500 focus:border-purple-500"
                 />
                 <p className="text-xs text-gray-400 mt-1">
@@ -355,7 +355,7 @@ export function QuickExportButtons({
         onClick={() => quickExport('text', true)}
         disabled={isExporting === 'text'}
         className="px-3 py-1.5 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded transition-colors disabled:opacity-50 flex items-center gap-1"
-        title="Export for publishing (no AI indicators)"
+        title={t('editor.export.publishingModeTooltip')}
       >
         {isExporting === 'text' ? (
           <div className="animate-spin rounded-full h-3 w-3 border-b border-white" />

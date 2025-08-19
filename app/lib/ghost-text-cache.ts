@@ -136,7 +136,17 @@ export class GhostTextCache {
       mood: context.sessionContext.currentMood
     };
     
-    return btoa(JSON.stringify(keyData)).slice(0, 32);
+    try {
+      return btoa(encodeURIComponent(JSON.stringify(keyData))).slice(0, 32);
+    } catch (error) {
+      // Fallback for encoding errors
+      console.warn('Cache key generation failed, using fallback:', error);
+      return btoa(encodeURIComponent(JSON.stringify({
+        ...keyData,
+        previousText: '', // Remove potentially problematic text
+        currentParagraph: ''
+      }))).slice(0, 32);
+    }
   }
 
   /**

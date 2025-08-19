@@ -367,7 +367,7 @@ export class ProjectStructureManager {
 }
 
 // Hook for using project structure in React components
-export function useProjectStructure(projectId: string) {
+export function useProjectStructure(projectId: string, initialized?: boolean) {
   const [manager] = useState(() => new ProjectStructureManager(projectId));
   const [structure, setStructure] = useState<ProjectStructure>({
     parts: [],
@@ -378,15 +378,26 @@ export function useProjectStructure(projectId: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // 초기화가 완료되지 않았으면 로딩 연기
+    if (initialized === false) {
+      console.log(`⏳ [PROJECT_STRUCTURE] Waiting for project initialization: ${projectId}`);
+      setLoading(true);
+      return;
+    }
+    
+    console.log(`📊 [PROJECT_STRUCTURE] Loading structure for project: ${projectId}, initialized: ${initialized}`);
+    
     const unsubscribe = manager.subscribe(setStructure);
     
     // Initial load
     manager.loadStructure()
       .then(() => {
+        console.log(`✅ [PROJECT_STRUCTURE] Structure loaded successfully for ${projectId}`);
         setLoading(false);
         setError(null);
       })
       .catch(err => {
+        console.error(`❌ [PROJECT_STRUCTURE] Failed to load structure for ${projectId}:`, err);
         setError(err.message);
         setLoading(false);
       });
@@ -395,7 +406,7 @@ export function useProjectStructure(projectId: string) {
       unsubscribe();
       manager.destroy();
     };
-  }, [manager]);
+  }, [manager, initialized]);
 
   return {
     structure,

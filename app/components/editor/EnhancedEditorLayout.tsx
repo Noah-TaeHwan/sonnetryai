@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { useState, useEffect, useCallback } from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
+import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 import { 
   Sidebar, 
@@ -76,6 +77,7 @@ export function EnhancedEditorLayout({
   centerPanelClassName,
   rightPanelClassName
 }: EnhancedEditorLayoutProps) {
+  const { t } = useTranslation();
   
   // Load persisted layout state
   const loadLayoutState = useCallback((): LayoutState => {
@@ -326,15 +328,15 @@ export function EnhancedEditorLayout({
         <div className="flex items-center justify-between px-4 py-2 bg-gray-800 border-b border-gray-700">
           <div className="flex items-center space-x-2 text-sm text-gray-400">
             <Maximize2 className="w-4 h-4" />
-            <span>Focus Mode</span>
+            <span>{t('editor.layout.focusMode')}</span>
           </div>
           <button
             onClick={toggleFocusMode}
             className="flex items-center space-x-1 px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 rounded"
-            title="Exit Focus Mode (Ctrl+Alt+K)"
+            title={t('editor.layout.exitFocusModeTooltip')}
           >
             <Minimize2 className="w-3 h-3" />
-            <span>Exit</span>
+            <span>{t('editor.layout.exit')}</span>
           </button>
         </div>
         
@@ -368,7 +370,7 @@ export function EnhancedEditorLayout({
                 "p-1 rounded hover:bg-gray-700",
                 layoutState.leftCollapsed ? "text-gray-500" : "text-blue-400"
               )}
-              title="Toggle Left Panel (Ctrl+B)"
+              title={t('editor.layout.toggleLeftPanelTooltip')}
             >
               <Sidebar className="w-3 h-3" />
             </button>
@@ -378,14 +380,14 @@ export function EnhancedEditorLayout({
                 "p-1 rounded hover:bg-gray-700",
                 layoutState.rightCollapsed ? "text-gray-500" : "text-blue-400"
               )}
-              title="Toggle Right Panel (Ctrl+J)"
+              title={t('editor.layout.toggleRightPanelTooltip')}
             >
               <PanelRight className="w-3 h-3" />
             </button>
             <button
               onClick={toggleFocusMode}
               className="p-1 rounded hover:bg-gray-700 text-gray-400"
-              title="Focus Mode (Ctrl+Alt+K)"
+              title={t('editor.layout.focusModeTooltip')}
             >
               <Maximize2 className="w-3 h-3" />
             </button>

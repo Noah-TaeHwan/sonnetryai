@@ -1,5 +1,5 @@
 import type { Route } from "./+types/dashboard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -363,6 +363,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   // View mode state
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [isMobile, setIsMobile] = useState(false);
+  
+  // 🛡️ React Strict Mode 중복 방지
+  const isCreatingProjectRef = useRef(false);
+  const createProjectAbortControllerRef = useRef<AbortController | null>(null);
 
   // Load view preference from localStorage
   useEffect(() => {
@@ -431,12 +435,23 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     };
   }, []);
 
+  // 🛡️ React Strict Mode 정리 및 중복 방지
+  useEffect(() => {
+    return () => {
+      // 🛡️ 컴포넌트 언마운트 시 진행 중인 프로젝트 생성 취소
+      if (isCreatingProjectRef.current && createProjectAbortControllerRef.current) {
+        persistentLogger.warn('PROJECT_CREATE', '🔄 Aborting ongoing project creation due to component unmount');
+        createProjectAbortControllerRef.current.abort();
+        isCreatingProjectRef.current = false;
+        createProjectAbortControllerRef.current = null;
+      }
+    };
+  }, []);
+
   // 🛡️ 전역 페이지 새로고침 방지 보호막
   useEffect(() => {
-    let isProjectCreating = false;
-    
     const preventRefresh = (e: BeforeUnloadEvent) => {
-      if (showNewProjectModal || isProjectCreating) {
+      if (showNewProjectModal || isCreatingProjectRef.current) {
         persistentLogger.warn('REFRESH', '🚨 Page refresh attempt blocked - project creation in progress');
         e.preventDefault();
         e.returnValue = '';
@@ -456,9 +471,6 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
     // 전역 이벤트 리스너 등록
     window.addEventListener('beforeunload', preventRefresh);
     document.addEventListener('submit', preventFormSubmit, true);
-    
-    // 프로젝트 생성 시작/완료 추적
-    const originalHandleCreateProject = handleCreateProject;
     
     return () => {
       window.removeEventListener('beforeunload', preventRefresh);
@@ -637,6 +649,16 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   const handleCreateProject = async () => {
     const startTime = Date.now();
     
+    // 🛡️ React Strict Mode 중복 생성 방지
+    if (isCreatingProjectRef.current) {
+      persistentLogger.warn('PROJECT_CREATE', '🚫 Duplicate project creation blocked (already in progress)');
+      return;
+    }
+    
+    // 🛡️ 생성 시작 마킹 및 AbortController 설정
+    isCreatingProjectRef.current = true;
+    createProjectAbortControllerRef.current = new AbortController();
+    
     // 테스트 모드에서 user가 없으면 임시 user 생성
     const bypassAuth = import.meta.env.VITE_BYPASS_AUTH_FOR_TESTING === 'true';
     let effectiveUser = user;
@@ -647,7 +669,8 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       genre: newProject.genre,
       hasUser: !!user,
       bypassAuth,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      isDuplicateProtected: true
     });
     
     if (!user) {
@@ -807,6 +830,14 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       if (process.env.NODE_ENV === 'development') {
         persistentLogger.error('PROJECT_CREATE', 'Error creating project', { error: error.message });
       }
+    } finally {
+      // 🛡️ 중복 방지 상태 초기화 (성공/실패 상관없이)
+      isCreatingProjectRef.current = false;
+      createProjectAbortControllerRef.current = null;
+      
+      persistentLogger.debug('PROJECT_CREATE', '🔓 Project creation lock released', {
+        duration: Date.now() - startTime + 'ms'
+      });
     }
   };
 

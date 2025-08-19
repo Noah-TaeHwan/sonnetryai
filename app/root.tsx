@@ -7,7 +7,7 @@ import {
   ScrollRestoration,
   useLoaderData,
 } from "react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -55,7 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isDevelopment = process.env.NODE_ENV === 'development';
   
   return (
-    <html lang="en" className="dark">
+    <html lang="ko" className="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -76,21 +76,67 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const { language } = useLoaderData<typeof loader>();
+  const [renderKey, setRenderKey] = useState(0);
   
-  // Language synchronization with module cache handling
+  // Simple language synchronization
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      // Force re-initialization to handle module caching
-      reinitializeI18n().then(() => {
-        // Double-check and sync with server language if needed
-        if (language && i18n.language !== language) {
-          return i18n.changeLanguage(language);
-        }
-      }).catch(error => {
-        console.error('Language re-initialization failed:', error);
+      console.log('🔄 [HYDRATION] Syncing language - Server:', language, 'Client:', i18n.language);
+      
+      // 🔧 클라이언트 localStorage 우선순위 로직
+      const clientLanguage = localStorage.getItem('i18nextLng');
+      const targetLanguage = clientLanguage || language || 'en';
+      
+      console.log('🔍 [HYDRATION] Language priority check:', {
+        clientLanguage,
+        serverLanguage: language,
+        currentI18nLanguage: i18n.language,
+        targetLanguage
       });
+      
+      // 클라이언트 언어가 있으면 우선시, 없으면 서버 언어 사용
+      if (targetLanguage && i18n.language !== targetLanguage) {
+        console.log('🔄 [HYDRATION] Language mismatch detected, syncing to target language:', targetLanguage);
+        
+        i18n.changeLanguage(targetLanguage);
+        
+        console.log('✅ [HYDRATION] Language synchronized successfully to:', targetLanguage);
+        
+        // Force re-render to ensure all components get the new language
+        setRenderKey(prev => prev + 1);
+        
+        // localStorage와 서버가 다른 경우 localStorage 업데이트
+        if (clientLanguage !== targetLanguage) {
+          try {
+            localStorage.setItem('i18nextLng', targetLanguage);
+            console.log('💾 [HYDRATION] localStorage updated to:', targetLanguage);
+          } catch (error) {
+            console.warn('⚠️ [HYDRATION] Failed to update localStorage:', error);
+          }
+        }
+      } else {
+        console.log('✅ [HYDRATION] Languages already synchronized to:', targetLanguage);
+        
+        // Even if languages match, force re-render to ensure resources are loaded
+        setTimeout(() => {
+          setRenderKey(prev => prev + 1);
+        }, 100);
+      }
     }
   }, [language]);
+  
+  // Listen to i18n language changes and force re-render
+  useEffect(() => {
+    const handleLanguageChange = (lng: string) => {
+      console.log('🔄 [I18N] Language changed event:', lng);
+      setRenderKey(prev => prev + 1);
+    };
+
+    i18n.on('languageChanged', handleLanguageChange);
+    return () => {
+      i18n.off('languageChanged', handleLanguageChange);
+    };
+  }, []);
   
   // Additional effect to handle dynamic language changes from client-side
   useEffect(() => {
@@ -152,7 +198,9 @@ export default function App() {
   return (
     <AuthProvider>
       <NotificationProvider>
-        <Outlet />
+        <div key={renderKey}>
+          <Outlet />
+        </div>
         {/* Monitoring Dashboard (development only by default) */}
         {process.env.NODE_ENV === 'development' && (
           <MonitoringDashboard />

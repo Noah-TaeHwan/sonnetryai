@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { 
   Keyboard, 
   Command,
@@ -38,130 +39,6 @@ interface ShortcutGroup {
   }[];
 }
 
-const shortcutGroups: ShortcutGroup[] = [
-  {
-    title: "File Operations",
-    icon: <Save className="w-4 h-4" />,
-    shortcuts: [
-      {
-        keys: ["Ctrl", "S"],
-        description: "Save document",
-        icon: <Save className="w-3 h-3" />
-      },
-      {
-        keys: ["Ctrl", "Shift", "S"],
-        description: "Save all documents"
-      }
-    ]
-  },
-  {
-    title: "Editing",
-    icon: <Type className="w-4 h-4" />,
-    shortcuts: [
-      {
-        keys: ["Ctrl", "Z"],
-        description: "Undo",
-        icon: <RotateCcw className="w-3 h-3" />
-      },
-      {
-        keys: ["Ctrl", "Y"],
-        description: "Redo",
-        icon: <RotateCw className="w-3 h-3" />
-      },
-      {
-        keys: ["Ctrl", "Shift", "Z"],
-        description: "Redo (alternative)"
-      },
-      {
-        keys: ["Tab"],
-        description: "Accept Ghost Text suggestion",
-        icon: <Zap className="w-3 h-3" />
-      },
-      {
-        keys: ["Escape"],
-        description: "Dismiss Ghost Text suggestion"
-      }
-    ]
-  },
-  {
-    title: "Layout & Navigation",
-    icon: <Sidebar className="w-4 h-4" />,
-    shortcuts: [
-      {
-        keys: ["Ctrl", "B"],
-        description: "Toggle left sidebar",
-        icon: <Sidebar className="w-3 h-3" />
-      },
-      {
-        keys: ["Ctrl", "J"],
-        description: "Toggle right panel",
-        icon: <PanelRight className="w-3 h-3" />
-      },
-      {
-        keys: ["Ctrl", "Alt", "K"],
-        description: "Toggle focus mode",
-        icon: <Maximize2 className="w-3 h-3" />
-      },
-      {
-        keys: ["Alt", "1"],
-        description: "Focus left panel"
-      },
-      {
-        keys: ["Alt", "2"],
-        description: "Focus editor"
-      },
-      {
-        keys: ["Alt", "3"],
-        description: "Focus right panel"
-      }
-    ]
-  },
-  {
-    title: "AI Features",
-    icon: <Zap className="w-4 h-4" />,
-    shortcuts: [
-      {
-        keys: ["Ctrl", "Shift", "A"],
-        description: "Open AI chat"
-      },
-      {
-        keys: ["Ctrl", "Shift", "G"],
-        description: "Toggle Ghost Text"
-      },
-      {
-        keys: ["Ctrl", "Shift", "I"],
-        description: "AI writing suggestions"
-      }
-    ]
-  },
-  {
-    title: "Search & Replace",
-    icon: <Focus className="w-4 h-4" />,
-    shortcuts: [
-      {
-        keys: ["Ctrl", "F"],
-        description: "Find in document"
-      },
-      {
-        keys: ["Ctrl", "H"],
-        description: "Find and replace"
-      },
-      {
-        keys: ["Ctrl", "Shift", "F"],
-        description: "Find in all documents"
-      },
-      {
-        keys: ["F3"],
-        description: "Find next"
-      },
-      {
-        keys: ["Shift", "F3"],
-        description: "Find previous"
-      }
-    ]
-  }
-];
-
 interface KeyboardShortcutsHelpProps {
   trigger?: React.ReactNode;
   className?: string;
@@ -171,14 +48,139 @@ export function KeyboardShortcutsHelp({
   trigger,
   className 
 }: KeyboardShortcutsHelpProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+
+  const shortcutGroups: ShortcutGroup[] = [
+    {
+      title: t('editor.shortcuts.fileOperations'),
+      icon: <Save className="w-4 h-4" />,
+      shortcuts: [
+        {
+          keys: ["Ctrl", "S"],
+          description: t('editor.shortcuts.saveDocument'),
+          icon: <Save className="w-3 h-3" />
+        },
+        {
+          keys: ["Ctrl", "Shift", "S"],
+          description: t('editor.shortcuts.saveAllDocuments')
+        }
+      ]
+    },
+    {
+      title: t('editor.shortcuts.editing'),
+      icon: <Type className="w-4 h-4" />,
+      shortcuts: [
+        {
+          keys: ["Ctrl", "Z"],
+          description: t('editor.shortcuts.undo'),
+          icon: <RotateCcw className="w-3 h-3" />
+        },
+        {
+          keys: ["Ctrl", "Y"],
+          description: t('editor.shortcuts.redo'),
+          icon: <RotateCw className="w-3 h-3" />
+        },
+        {
+          keys: ["Ctrl", "Shift", "Z"],
+          description: t('editor.shortcuts.redoAlt')
+        },
+        {
+          keys: ["Tab"],
+          description: t('editor.shortcuts.acceptGhostText'),
+          icon: <Zap className="w-3 h-3" />
+        },
+        {
+          keys: ["Escape"],
+          description: t('editor.shortcuts.dismissGhostText')
+        }
+      ]
+    },
+    {
+      title: t('editor.shortcuts.layoutNavigation'),
+      icon: <Sidebar className="w-4 h-4" />,
+      shortcuts: [
+        {
+          keys: ["Ctrl", "B"],
+          description: t('editor.shortcuts.toggleLeftSidebar'),
+          icon: <Sidebar className="w-3 h-3" />
+        },
+        {
+          keys: ["Ctrl", "J"],
+          description: t('editor.shortcuts.toggleRightPanel'),
+          icon: <PanelRight className="w-3 h-3" />
+        },
+        {
+          keys: ["Ctrl", "Alt", "K"],
+          description: t('editor.shortcuts.toggleFocusMode'),
+          icon: <Maximize2 className="w-3 h-3" />
+        },
+        {
+          keys: ["Alt", "1"],
+          description: t('editor.shortcuts.focusLeftPanel')
+        },
+        {
+          keys: ["Alt", "2"],
+          description: t('editor.shortcuts.focusEditor')
+        },
+        {
+          keys: ["Alt", "3"],
+          description: t('editor.shortcuts.focusRightPanel')
+        }
+      ]
+    },
+    {
+      title: t('editor.shortcuts.aiFeatures'),
+      icon: <Zap className="w-4 h-4" />,
+      shortcuts: [
+        {
+          keys: ["Ctrl", "Shift", "A"],
+          description: t('editor.shortcuts.openAIChat')
+        },
+        {
+          keys: ["Ctrl", "Shift", "G"],
+          description: t('editor.shortcuts.toggleGhostText')
+        },
+        {
+          keys: ["Ctrl", "Shift", "I"],
+          description: t('editor.shortcuts.aiWritingSuggestions')
+        }
+      ]
+    },
+    {
+      title: t('editor.shortcuts.searchReplace'),
+      icon: <Focus className="w-4 h-4" />,
+      shortcuts: [
+        {
+          keys: ["Ctrl", "F"],
+          description: t('editor.shortcuts.findInDocument')
+        },
+        {
+          keys: ["Ctrl", "H"],
+          description: t('editor.shortcuts.findAndReplace')
+        },
+        {
+          keys: ["Ctrl", "Shift", "F"],
+          description: t('editor.shortcuts.findInAllDocuments')
+        },
+        {
+          keys: ["F3"],
+          description: t('editor.shortcuts.findNext')
+        },
+        {
+          keys: ["Shift", "F3"],
+          description: t('editor.shortcuts.findPrevious')
+        }
+      ]
+    }
+  ];
 
   const defaultTrigger = (
     <Button
       variant="ghost"
       size="sm"
       className={className}
-      title="Keyboard Shortcuts"
+      title={t('editor.shortcuts.title')}
     >
       <Keyboard className="w-4 h-4" />
     </Button>
@@ -221,10 +223,10 @@ export function KeyboardShortcutsHelp({
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Keyboard className="w-5 h-5" />
-            <span>Keyboard Shortcuts</span>
+            <span>{t('editor.shortcuts.title')}</span>
           </DialogTitle>
           <DialogDescription>
-            Master these shortcuts to boost your writing productivity
+            {t('editor.shortcuts.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -280,11 +282,11 @@ export function KeyboardShortcutsHelp({
           <div className="flex items-start space-x-2">
             <Command className="w-4 h-4 text-blue-400 mt-0.5" />
             <div className="text-sm">
-              <p className="text-blue-300 font-medium">Platform Note</p>
+              <p className="text-blue-300 font-medium">{t('editor.shortcuts.platformNote')}</p>
               <p className="text-blue-200 mt-1">
                 {isMac 
-                  ? "On Mac, Ctrl is replaced with Cmd (⌘) for most shortcuts."
-                  : "On Windows/Linux, use Ctrl for most shortcuts."
+                  ? t('editor.shortcuts.platformNoteMac')
+                  : t('editor.shortcuts.platformNoteWindows')
                 }
               </p>
             </div>
@@ -296,12 +298,12 @@ export function KeyboardShortcutsHelp({
           <div className="flex items-start space-x-2">
             <Zap className="w-4 h-4 text-purple-400 mt-0.5" />
             <div className="text-sm">
-              <p className="text-purple-300 font-medium">Pro Tips</p>
+              <p className="text-purple-300 font-medium">{t('editor.shortcuts.proTips')}</p>
               <ul className="text-purple-200 mt-1 space-y-1 list-disc list-inside">
-                <li>Use Tab to quickly accept Ghost Text suggestions</li>
-                <li>Focus mode (Ctrl+Alt+K) hides all panels for distraction-free writing</li>
-                <li>Panel toggles remember their state between sessions</li>
-                <li>Auto-save works every 2 seconds, but Ctrl+S forces immediate save</li>
+                <li>{t('editor.shortcuts.tip1')}</li>
+                <li>{t('editor.shortcuts.tip2')}</li>
+                <li>{t('editor.shortcuts.tip3')}</li>
+                <li>{t('editor.shortcuts.tip4')}</li>
               </ul>
             </div>
           </div>

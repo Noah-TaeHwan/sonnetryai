@@ -15,6 +15,7 @@ import {
   CheckCircle,
   Zap
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 
 export interface StatusBarProps {
@@ -69,6 +70,7 @@ export function EditorStatusBar({
   showNetworkStatus = true,
   className
 }: StatusBarProps) {
+  const { t } = useTranslation();
   
   // Get save status icon and color
   const getSaveStatusIcon = () => {
@@ -134,10 +136,10 @@ export function EditorStatusBar({
             "bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed",
             pendingChanges && saveStatus !== 'saving' && "bg-blue-600 hover:bg-blue-500"
           )}
-          title="Save (Ctrl+S)"
+          title={t('editor.status.saveTooltip')}
         >
           <Save className="w-3 h-3" />
-          <span>Save</span>
+          <span>{t('editor.status.save')}</span>
         </button>
 
         {/* Undo/Redo buttons */}
@@ -146,7 +148,7 @@ export function EditorStatusBar({
             onClick={onUndo}
             disabled={!canUndo}
             className="p-1 rounded text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Undo (Ctrl+Z)"
+            title={t('editor.status.undoTooltip')}
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -154,7 +156,7 @@ export function EditorStatusBar({
             onClick={onRedo}
             disabled={!canRedo}
             className="p-1 rounded text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Redo (Ctrl+Y)"
+            title={t('editor.status.redoTooltip')}
           >
             <RotateCw className="w-3 h-3" />
           </button>
@@ -164,14 +166,14 @@ export function EditorStatusBar({
         {showNetworkStatus && (
           <div className="flex items-center space-x-1">
             {isOnline ? (
-              <div className="flex items-center space-x-1 text-green-500" title="Online">
+              <div className="flex items-center space-x-1 text-green-500" title={t('editor.status.online')}>
                 <Wifi className="w-4 h-4" />
-                <span className="text-xs">Online</span>
+                <span className="text-xs">{t('editor.status.online')}</span>
               </div>
             ) : (
-              <div className="flex items-center space-x-1 text-red-500" title="Offline">
+              <div className="flex items-center space-x-1 text-red-500" title={t('editor.status.offline')}>
                 <WifiOff className="w-4 h-4" />
-                <span className="text-xs">Offline</span>
+                <span className="text-xs">{t('editor.status.offline')}</span>
               </div>
             )}
           </div>
@@ -179,9 +181,9 @@ export function EditorStatusBar({
 
         {/* Auto-save indicator */}
         {saveStatus === 'pending' && (
-          <div className="flex items-center space-x-1 text-yellow-500" title="Auto-save pending">
+          <div className="flex items-center space-x-1 text-yellow-500" title={t('editor.status.autoSavePending')}>
             <Zap className="w-3 h-3" />
-            <span className="text-xs">Auto-save</span>
+            <span className="text-xs">{t('editor.status.autoSave')}</span>
           </div>
         )}
       </div>
@@ -191,14 +193,14 @@ export function EditorStatusBar({
         {/* Selection info */}
         {selectedText && (
           <div className="text-xs">
-            <span className="text-blue-400">Selected:</span> {selectedText.length} chars
+            <span className="text-blue-400">{t('editor.status.selected')}:</span> {selectedText.length} chars
           </div>
         )}
 
         {/* Cursor position */}
         {showCursorPosition && (
           <div className="text-xs">
-            <span className="text-gray-500">Pos:</span> {cursorPosition.toLocaleString()}
+            <span className="text-gray-500">{t('editor.status.position')}:</span> {cursorPosition.toLocaleString()}
           </div>
         )}
 
@@ -206,11 +208,11 @@ export function EditorStatusBar({
         {showWordCount && (
           <div className="flex items-center space-x-3 text-xs">
             <div>
-              <span className="text-gray-500">Words:</span>{' '}
+              <span className="text-gray-500">{t('editor.status.words')}:</span>{' '}
               <span className="text-white font-medium">{wordCount.toLocaleString()}</span>
             </div>
             <div>
-              <span className="text-gray-500">Chars:</span>{' '}
+              <span className="text-gray-500">{t('editor.status.chars')}:</span>{' '}
               <span className="text-white font-medium">{characterCount.toLocaleString()}</span>
             </div>
           </div>
@@ -219,7 +221,7 @@ export function EditorStatusBar({
         {/* Reading time estimate */}
         {showWordCount && wordCount > 0 && (
           <div className="text-xs text-gray-500">
-            ~{Math.ceil(wordCount / 200)} min read
+            {t('editor.status.readTime', { minutes: Math.ceil(wordCount / 200) })}
           </div>
         )}
       </div>

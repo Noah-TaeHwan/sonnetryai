@@ -70,7 +70,10 @@
     "migrate:rollback": "tsx scripts/data-migration.ts rollback",
     "migrate:status": "tsx scripts/data-migration.ts status",
     "migrate:backup": "tsx scripts/data-migration.ts backup",
-    "migrate:restore": "tsx scripts/data-migration.ts restore"
+    "migrate:restore": "tsx scripts/data-migration.ts restore",
+    "cleanup:duplicates": "tsx scripts/cleanup-duplicate-documents.ts",
+    "cleanup:duplicates:execute": "tsx scripts/cleanup-duplicate-documents.ts --execute",
+    "cleanup:project": "tsx scripts/cleanup-duplicate-documents.ts --project="
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -294,7 +294,7 @@ export function ChatSessionManager({
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem onClick={() => setShowEditDialog(true)}>
             <Edit3 className="w-4 h-4 mr-2" />
-            세션 편집
+            {t('editor.chat.editSession')}
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={handleBookmarkToggle} disabled={isUpdating}>
@@ -303,7 +303,7 @@ export function ChatSessionManager({
             ) : (
               <Bookmark className="w-4 h-4 mr-2" />
             )}
-            {session.is_bookmarked ? '북마크 해제' : '북마크 추가'}
+            {session.is_bookmarked ? t('editor.chat.removeBookmark') : t('editor.chat.addBookmark')}
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={handleArchiveToggle} disabled={isUpdating}>
@@ -312,19 +312,19 @@ export function ChatSessionManager({
             ) : (
               <Archive className="w-4 h-4 mr-2" />
             )}
-            {session.is_archived ? '보관 해제' : '보관하기'}
+            {session.is_archived ? t('editor.chat.unarchive') : t('editor.chat.archive')}
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />
           
           <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
             <Download className="w-4 h-4 mr-2" />
-            내보내기
+            {t('editor.chat.export')}
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={copySessionId}>
             <Copy className="w-4 h-4 mr-2" />
-            ID 복사
+            {t('editor.chat.copyId')}
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />
@@ -334,7 +334,7 @@ export function ChatSessionManager({
             className="text-red-400 focus:text-red-300"
           >
             <Trash2 className="w-4 h-4 mr-2" />
-            삭제
+            {t('editor.chat.delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -343,39 +343,39 @@ export function ChatSessionManager({
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>세션 편집</DialogTitle>
+            <DialogTitle>{t('editor.chat.editSession')}</DialogTitle>
             <DialogDescription>
-              대화 세션의 제목, 카테고리, 태그를 수정할 수 있습니다.
+              {t('editor.chat.editSessionDescription')}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
             {/* Title */}
             <div>
-              <label className="text-sm font-medium mb-2 block">제목</label>
+              <label className="text-sm font-medium mb-2 block">{t('editor.chat.title')}</label>
               <Input
                 value={editData.title}
                 onChange={(e) => setEditData(prev => ({ ...prev, title: e.target.value }))}
-                placeholder="대화 제목을 입력하세요"
+                placeholder={t('editor.chat.titlePlaceholder')}
               />
             </div>
             
             {/* Category */}
             <div>
-              <label className="text-sm font-medium mb-2 block">카테고리</label>
+              <label className="text-sm font-medium mb-2 block">{t('editor.chat.category')}</label>
               <Select
                 value={editData.category}
                 onValueChange={(value) => setEditData(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="카테고리 선택" />
+                  <SelectValue placeholder={t('editor.chat.selectCategory')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">카테고리 없음</SelectItem>
-                  <SelectItem value="writing_help">글쓰기 지원</SelectItem>
-                  <SelectItem value="brainstorming">브레인스토밍</SelectItem>
-                  <SelectItem value="research">연구</SelectItem>
-                  <SelectItem value="general">일반</SelectItem>
+                  <SelectItem value="">{t('editor.chat.noCategory')}</SelectItem>
+                  <SelectItem value="writing_help">{t('editor.chat.categories.writingHelp')}</SelectItem>
+                  <SelectItem value="brainstorming">{t('editor.chat.categories.brainstorming')}</SelectItem>
+                  <SelectItem value="research">{t('editor.chat.categories.research')}</SelectItem>
+                  <SelectItem value="general">{t('editor.chat.categories.general')}</SelectItem>
                   {availableCategories.map(category => (
                     <SelectItem key={category} value={category}>
                       {category}
@@ -387,7 +387,7 @@ export function ChatSessionManager({
             
             {/* Tags */}
             <div>
-              <label className="text-sm font-medium mb-2 block">태그</label>
+              <label className="text-sm font-medium mb-2 block">{t('editor.chat.tags')}</label>
               
               {/* Current Tags */}
               {editData.tags.length > 0 && (
@@ -414,7 +414,7 @@ export function ChatSessionManager({
               {/* Add New Tag */}
               <div className="flex gap-2 mb-3">
                 <Input
-                  placeholder="새 태그 추가"
+                  placeholder={t('editor.chat.addNewTag')}
                   value={editData.newTag}
                   onChange={(e) => setEditData(prev => ({ ...prev, newTag: e.target.value }))}
                   onKeyPress={(e) => e.key === 'Enter' && addTag()}
@@ -433,7 +433,7 @@ export function ChatSessionManager({
               {/* Existing Tags */}
               {availableTags.length > 0 && (
                 <div>
-                  <p className="text-xs text-gray-500 mb-2">기존 태그에서 선택:</p>
+                  <p className="text-xs text-gray-500 mb-2">{t('editor.chat.selectFromExistingTags')}:</p>
                   <div className="flex flex-wrap gap-1">
                     {availableTags
                       .filter(tag => !editData.tags.includes(tag))
@@ -472,9 +472,9 @@ export function ChatSessionManager({
       <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>대화 내보내기</DialogTitle>
+            <DialogTitle>{t('editor.chat.exportDialog')}</DialogTitle>
             <DialogDescription>
-              대화 세션을 다양한 형식으로 내보낼 수 있습니다.
+              {t('editor.chat.exportDialogDescription')}
             </DialogDescription>
           </DialogHeader>
           
@@ -577,7 +577,7 @@ export function ChatSessionManager({
             </Button>
             <Button onClick={handleExport}>
               <Download className="w-4 h-4 mr-2" />
-              내보내기
+              {t('editor.chat.export')}
             </Button>
           </DialogFooter>
         </DialogContent>

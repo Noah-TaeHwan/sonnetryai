@@ -6,12 +6,13 @@ import { GhostTextIndicator } from "../GhostText";
 import { Settings, Code2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { ErrorBoundary } from "~/components/ui/error-boundary";
+import { useUserSettings } from "~/hooks/useUserSettings";
 import "~/styles/scrollbar.css";
 
 interface Tab {
   id: string;
   title: string;
-  chapterId: string;
+  documentId: string;
   content: string;
   isDirty?: boolean;
 }
@@ -36,9 +37,15 @@ export function CenterPanel({
   onSaveStatusChange
 }: CenterPanelProps) {
   const { t } = useTranslation();
-  const [ghostTextEnabled, setGhostTextEnabled] = useState(true);
+  const { settings } = useUserSettings();
+  const ghostTextEnabled = settings.ghostTextEnabled;
 
   const activeTab = tabs.find(tab => tab.id === activeTabId);
+  
+  // Safety check for missing props
+  if (!projectId) {
+    console.warn('⚠️ CenterPanel: projectId is missing');
+  }
 
   return (
     <div className="h-full flex flex-col bg-gray-950">
@@ -81,15 +88,21 @@ export function CenterPanel({
               <ImprovedGhostText
                 value={activeTab.content}
                 onChange={(newContent) => onContentChange(activeTab.id, newContent)}
-                documentId={activeTab.chapterId}
+                documentId={activeTab.documentId}
                 projectId={projectId}
                 ghostTextEnabled={ghostTextEnabled}
+                autoSave={true}
                 onSaveStatusChange={(status) => onSaveStatusChange?.(activeTab.id, status)}
               />
             </div>
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-gray-500">
-              <p>{t("editor.noChapterOpen")}</p>
+              <div className="text-center">
+                <p>{t("editor.noChapterOpen")}</p>
+                <p className="text-sm text-gray-600 mt-2">
+                  {t("editor.noChapterOpenDescription")}
+                </p>
+              </div>
             </div>
           )}
         </ErrorBoundary>

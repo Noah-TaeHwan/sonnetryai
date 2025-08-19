@@ -196,7 +196,20 @@ export class APIErrorHandler {
         }
         
         if (result.error) {
-          throw new Error(result.error.message || 'Supabase error');
+          const errorMessage = result.error.message || 'Supabase error';
+          
+          // RLS 특화된 에러 처리
+          if (this.isRLSError(errorMessage)) {
+            console.warn('🔒 [RLS_ERROR] Row-level security policy violation:', {
+              errorMessage,
+              hint: 'Check user authentication and RLS policies',
+              timestamp: new Date().toISOString()
+            });
+            
+            throw new Error(this.formatRLSErrorMessage(errorMessage));
+          }
+          
+          throw new Error(errorMessage);
         }
         
         // Return data as-is - Supabase returns correct structure
@@ -265,6 +278,46 @@ export class APIErrorHandler {
   }
 
   /**
+   * Check if error is related to Row-Level Security
+   */
+  private static isRLSError(errorMessage: string): boolean {
+    const rlsPatterns = [
+      'row-level security',
+      'rls policy',
+      'policy violation',
+      'new row violates row-level security',
+      'permission denied for table',
+      'insufficient privileges',
+      '42501' // PostgreSQL insufficient privileges code
+    ];
+
+    const message = errorMessage.toLowerCase();
+    return rlsPatterns.some(pattern => message.includes(pattern));
+  }
+
+  /**
+   * Format RLS error message for user-friendly display
+   */
+  private static formatRLSErrorMessage(errorMessage: string): string {
+    const message = errorMessage.toLowerCase();
+    
+    if (message.includes('permission denied') || message.includes('insufficient privileges')) {
+      return '데이터 접근 권한이 없습니다. 로그인 상태를 확인해주세요.';
+    }
+    
+    if (message.includes('row-level security') || message.includes('rls policy')) {
+      return '데이터 보안 정책으로 인해 접근이 제한되었습니다. 로그인을 다시 시도해주세요.';
+    }
+    
+    if (message.includes('policy violation')) {
+      return '데이터 정책 위반으로 작업이 거부되었습니다. 권한을 확인해주세요.';
+    }
+    
+    // 기본 메시지
+    return '데이터 접근 중 보안 정책 오류가 발생했습니다. 로그인을 확인해주세요.';
+  }
+
+  /**
    * Check if error should not be retried
    */
   private static isNonRetryableError(error: Error): boolean {
@@ -276,10 +329,16 @@ export class APIErrorHandler {
       'invalid',
       'authentication',
       'permission',
+      'row-level security', // RLS 관련 에러
+      'rls policy', // RLS 정책 에러
+      'policy violation', // 정책 위반
+      'access denied', // 접근 거부
+      'insufficient privileges', // 권한 부족
       '401',
       '403',
       '404',
-      '400'
+      '400',
+      '42501' // PostgreSQL 권한 부족 코드
     ];
 
     const errorMessage = error.message.toLowerCase();
@@ -291,7 +350,6 @@ export class APIErrorHandler {
    */
   private static generateCacheKey(serviceName: string, callSignature: string): string {
     // Create more specific cache key to prevent collisions
-    const timestamp = Date.now();
     const str = `${serviceName}_${callSignature}`;
     
     // Use the full string as key with service prefix to prevent health check collision
@@ -300,8 +358,11 @@ export class APIErrorHandler {
       .replace(/[^a-zA-Z0-9_.-]/g, '')  // Remove special characters
       .substring(0, 200);  // Limit length
     
-    // Add table name extraction for database queries to create more specific keys
+    // Extract table name and operation type for more specific caching
     let tableIdentifier = '';
+    let operationType = '';
+    
+    // Detect table name from Supabase query
     if (callSignature.includes('.from(')) {
       const tableMatch = callSignature.match(/\.from\(['"`]([^'"`]+)['"`]\)/);
       if (tableMatch) {
@@ -309,7 +370,31 @@ export class APIErrorHandler {
       }
     }
     
-    return `api_cache_${serviceName}${tableIdentifier}_${cleanSignature}`;
+    // Detect operation type to prevent cross-operation caching issues
+    if (callSignature.includes('.select(')) {
+      operationType = '_SELECT';
+    } else if (callSignature.includes('.insert(')) {
+      operationType = '_INSERT';
+    } else if (callSignature.includes('.update(')) {
+      operationType = '_UPDATE';
+    } else if (callSignature.includes('.delete(')) {
+      operationType = '_DELETE';
+    }
+    
+    // Extract filter conditions to make cache keys more specific
+    let filterIdentifier = '';
+    if (callSignature.includes('.eq(')) {
+      const eqMatches = callSignature.match(/\.eq\(['"`]([^'"`]+)['"`],\s*['"`]?([^'"`\)]+)['"`]?\)/g);
+      if (eqMatches) {
+        const filters = eqMatches.map(match => {
+          const filterMatch = match.match(/\.eq\(['"`]([^'"`]+)['"`],\s*['"`]?([^'"`\)]+)['"`]?\)/);
+          return filterMatch ? `${filterMatch[1]}=${filterMatch[2]}` : '';
+        }).filter(Boolean).join('&');
+        filterIdentifier = `_filter_${filters}`;
+      }
+    }
+    
+    return `api_cache_${serviceName}${tableIdentifier}${operationType}${filterIdentifier}_${cleanSignature}`;
   }
 
   /**

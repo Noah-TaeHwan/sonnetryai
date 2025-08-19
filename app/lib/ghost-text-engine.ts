@@ -148,6 +148,25 @@ export class GhostTextEngine {
    */
   async generateSuggestion(context: WritingContext): Promise<GhostTextSuggestion> {
     const startTime = Date.now();
+    
+    // Early exit if AI features are disabled or API key is missing
+    const aiEnabled = import.meta.env.VITE_ENABLE_AI_FEATURES === 'true';
+    const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
+    
+    if (!aiEnabled || !apiKey) {
+      // Return empty suggestion without error to avoid disrupting user experience
+      return {
+        text: '',
+        confidence: 0,
+        reasoning: 'AI features disabled or API key missing',
+        contextUsed: {
+          previousText: context.previousText?.slice(-50) || '',
+          genre: context.genre || 'unknown',
+          sceneType: context.sceneType || 'unknown'
+        }
+      };
+    }
+    
     const cacheKey = this.generateCacheKey(context);
 
     try {
@@ -664,7 +683,17 @@ ${genreGuidance}`;
       activeCharacters: context.activeCharacters.map(c => c.id).sort()
     };
     
-    return btoa(JSON.stringify(keyData)).slice(0, 32);
+    // UTF-8 안전한 base64 인코딩 사용
+    const jsonString = JSON.stringify(keyData);
+    try {
+      // btoa() 대신 UTF-8을 지원하는 base64 인코딩 사용
+      return btoa(unescape(encodeURIComponent(jsonString))).slice(0, 32);
+    } catch (error) {
+      console.warn('🔤 [CACHE_KEY] UTF-8 encoding fallback:', error);
+      // 폴백: 한글 제거한 후 인코딩
+      const fallbackString = jsonString.replace(/[^\x00-\x7F]/g, '');
+      return btoa(fallbackString).slice(0, 32);
+    }
   }
 
   /**

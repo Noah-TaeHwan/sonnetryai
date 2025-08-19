@@ -530,6 +530,107 @@ export class OfflineStorageManager {
     window.removeEventListener('online', this.handleNetworkReconnection);
     window.removeEventListener('offline', this.handleNetworkDisconnection);
   }
+
+  // Static methods for document-specific offline storage
+  private static readonly OFFLINE_DOCS_KEY = 'sonnetryai_offline_docs';
+
+  /**
+   * Save document content offline
+   */
+  static saveOffline(documentId: string, projectId: string, content: string): void {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return;
+    }
+
+    try {
+      const offlineDocs = this.getOfflineDocuments();
+      offlineDocs[documentId] = {
+        documentId,
+        projectId,
+        content,
+        lastModified: new Date().toISOString(),
+        syncStatus: 'pending'
+      };
+
+      localStorage.setItem(this.OFFLINE_DOCS_KEY, JSON.stringify(offlineDocs));
+      console.log('📱 [OFFLINE_STORAGE] Document saved offline:', documentId);
+    } catch (error) {
+      console.error('❌ [OFFLINE_STORAGE] Failed to save offline document:', error);
+    }
+  }
+
+  /**
+   * Get offline document
+   */
+  static getOfflineDocument(documentId: string): { documentId: string; projectId: string; content: string; lastModified: string; syncStatus: string } | null {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return null;
+    }
+
+    try {
+      const offlineDocs = this.getOfflineDocuments();
+      return offlineDocs[documentId] || null;
+    } catch (error) {
+      console.error('❌ [OFFLINE_STORAGE] Failed to get offline document:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Remove offline document
+   */
+  static removeOfflineDocument(documentId: string): void {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return;
+    }
+
+    try {
+      const offlineDocs = this.getOfflineDocuments();
+      if (offlineDocs[documentId]) {
+        delete offlineDocs[documentId];
+        localStorage.setItem(this.OFFLINE_DOCS_KEY, JSON.stringify(offlineDocs));
+        console.log('🗑️ [OFFLINE_STORAGE] Offline document removed:', documentId);
+      }
+    } catch (error) {
+      console.error('❌ [OFFLINE_STORAGE] Failed to remove offline document:', error);
+    }
+  }
+
+  /**
+   * Get all offline documents
+   */
+  private static getOfflineDocuments(): Record<string, any> {
+    try {
+      const stored = localStorage.getItem(this.OFFLINE_DOCS_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch (error) {
+      console.error('❌ [OFFLINE_STORAGE] Failed to load offline documents:', error);
+      return {};
+    }
+  }
+
+  /**
+   * Get all offline document IDs
+   */
+  static getAllOfflineDocuments(): string[] {
+    return Object.keys(this.getOfflineDocuments());
+  }
+
+  /**
+   * Clear all offline documents
+   */
+  static clearAllOfflineDocuments(): void {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return;
+    }
+
+    try {
+      localStorage.removeItem(this.OFFLINE_DOCS_KEY);
+      console.log('🧹 [OFFLINE_STORAGE] All offline documents cleared');
+    } catch (error) {
+      console.error('❌ [OFFLINE_STORAGE] Failed to clear offline documents:', error);
+    }
+  }
 }
 
 // Global instance

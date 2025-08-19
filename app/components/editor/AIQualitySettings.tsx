@@ -214,7 +214,7 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
           <div className="space-y-3">
             <Label className="text-sm font-medium flex items-center gap-2">
               <Zap className="h-4 w-4" />
-              {t('ai.quality.creativityLevel', '창의성 수준')}
+              {t('ai.quality.creativityLevel')}
             </Label>
             <div className="grid grid-cols-1 gap-2">
               {creativityOptions.map((option) => (
@@ -250,14 +250,14 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
           <div className="space-y-3">
             <Label className="text-sm font-medium flex items-center gap-2">
               <BookOpen className="h-4 w-4" />
-              {t('ai.quality.genreSpecialization', '장르 특화')}
+              {t('ai.quality.genreSpecialization')}
             </Label>
             <Select
               value={settings.genre}
               onValueChange={(value: Genre) => updateSettings({ genre: value })}
             >
               <SelectTrigger>
-                <SelectValue placeholder={t('ai.quality.selectGenre', '장르를 선택하세요')} />
+                <SelectValue placeholder={t('ai.quality.selectGenre')} />
               </SelectTrigger>
               <SelectContent>
                 {genreOptions.map((option) => (
@@ -274,13 +274,13 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
           {/* User Preferences */}
           <div className="space-y-4">
             <Label className="text-sm font-medium">
-              {t('ai.quality.userPreferences', '사용자 선호도')}
+              {t('ai.quality.userPreferences')}
             </Label>
 
             {/* Formality Level */}
             <div className="space-y-2">
               <Label className="text-sm text-gray-600 dark:text-gray-400">
-                {t('ai.quality.formalityLevel', '어조')}
+                {t('ai.quality.formalityLevel')}
               </Label>
               <Select
                 value={settings.userPreferences?.formalityLevel}
@@ -305,7 +305,7 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-sm">
-                  {t('ai.quality.includeExamples', '구체적인 예시 포함')}
+                  {t('ai.quality.includeExamples')}
                 </Label>
                 <Switch
                   checked={settings.userPreferences?.includeExamples}
@@ -317,7 +317,7 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
 
               <div className="flex items-center justify-between">
                 <Label className="text-sm">
-                  {t('ai.quality.includeExplanations', '조언의 이유 설명')}
+                  {t('ai.quality.includeExplanations')}
                 </Label>
                 <Switch
                   checked={settings.userPreferences?.includeExplanations}
@@ -329,7 +329,7 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
 
               <div className="flex items-center justify-between">
                 <Label className="text-sm">
-                  {t('ai.quality.preferActionableAdvice', '실행 가능한 조언 우선')}
+                  {t('ai.quality.preferActionableAdvice')}
                 </Label>
                 <Switch
                   checked={settings.userPreferences?.preferActionableAdvice}
@@ -344,16 +344,16 @@ export function AIQualitySettings({ onSettingsChange }: AIQualitySettingsProps) 
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)}>
-            {t('common.cancel', '취소')}
+            {t('common.cancel')}
           </Button>
           <Button onClick={saveSettings} disabled={isSaving}>
             {isSaving ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                {t('common.saving', '저장 중...')}
+                {t('common.saving')}
               </>
             ) : (
-              t('common.save', '저장')
+              t('common.save')
             )}
           </Button>
         </DialogFooter>

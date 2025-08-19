@@ -1,5 +1,5 @@
 import type { Route } from "./+types/editor.$projectId";
-import { useState, useEffect, createContext, useContext, useMemo } from "react";
+import { useState, useEffect, useRef, createContext, useContext, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -94,6 +94,8 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
   const [content, setContent] = useState('');
   const [isDirty, setIsDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  
+  const isLoadingProjectRef = useRef(false);
 
   // Initialize test mode and create mock project if needed
   useEffect(() => {
@@ -174,12 +176,19 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       loading,
       isTestMode,
       bypassAuth,
+      isLoadingProject: isLoadingProjectRef.current,
       timestamp: new Date().toISOString()
     });
 
     // 인증 로딩 중이면 대기
     if (loading) {
       console.log('⏳ [EDITOR_LOAD] Waiting for auth to load...');
+      return;
+    }
+
+    // 이미 로딩 중이면 중복 실행 방지
+    if (isLoadingProjectRef.current) {
+      console.log('⏳ [EDITOR_LOAD] Already loading project, skipping...');
       return;
     }
 
@@ -200,8 +209,14 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
       bypassAuth
     });
 
-    const loadProjectData = async () => {
+    const loadProjectData = async (isCancelled: { current: boolean }) => {
       try {
+        if (isCancelled.current) {
+          console.log('⏹️ [EDITOR_LOAD] Operation cancelled before start');
+          return;
+        }
+        
+        isLoadingProjectRef.current = true;
         setIsLoading(true);
         setError(null);
 
@@ -266,8 +281,29 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
               setContent(mockDocument.content || '');
             } else {
               setDocuments(documentsData);
-              setCurrentDocument(documentsData[0]);
-              setContent(documentsData[0].content || '');
+              // Chapter 타입을 우선적으로 선택 (사용자가 바로 글쓰기 할 수 있도록)
+              if (documentsData && documentsData.length > 0) {
+                const firstChapter = documentsData.find(doc => doc.document_type === 'chapter');
+                const selectedDoc = firstChapter || documentsData[0];
+                
+                if (selectedDoc) {
+                  setCurrentDocument(selectedDoc);
+                  setContent(selectedDoc.content || '');
+                  console.log('🧪 [TEST_MODE] Document selected:', {
+                    title: selectedDoc.title,
+                    type: selectedDoc.document_type,
+                    preferredChapter: !!firstChapter
+                  });
+                } else {
+                  console.warn('⚠️ [TEST_MODE] No valid documents found in documentsData:', documentsData);
+                  setCurrentDocument(null);
+                  setContent('');
+                }
+              } else {
+                console.warn('⚠️ [TEST_MODE] No documents available');
+                setCurrentDocument(null);
+                setContent('');
+              }
             }
 
             // Load characters (create mock ones if none exist)
@@ -322,29 +358,101 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
           });
           setProject(projectData);
 
+          console.log('📊 [NORMAL_MODE] Fetching documents for project:', {
+            projectId,
+            projectTitle: projectData.title
+          });
+          
           const documentsData = await documentService.getProjectDocuments(projectId);
+          
+          // documentsData가 올바른 배열인지 엄격히 검증
+          if (!Array.isArray(documentsData)) {
+            console.error('🚨 [DOCUMENTS_ERROR] documentsData is not an array:', {
+              dataType: typeof documentsData,
+              dataConstructor: documentsData?.constructor?.name,
+              data: documentsData,
+              projectId,
+              isNull: documentsData === null,
+              isUndefined: documentsData === undefined,
+              hasDataProperty: documentsData && typeof documentsData === 'object' && 'data' in documentsData
+            });
+            
+            // 혹시 wrapper 객체인지 확인
+            if (documentsData && typeof documentsData === 'object' && 'data' in documentsData) {
+              const wrappedData = (documentsData as any).data;
+              if (Array.isArray(wrappedData)) {
+                console.log('🔧 [DOCUMENTS_FIX] Found documents in wrapper object, using wrapped data');
+                setDocuments(wrappedData);
+                if (wrappedData.length > 0 && wrappedData[0]) {
+                  setCurrentDocument(wrappedData[0]);
+                  setContent(wrappedData[0].content || '');
+                }
+                return;
+              }
+            }
+            
+            // 복구 불가능한 경우 빈 배열로 초기화하여 fallback document 생성 유도
+            setDocuments([]);
+            setCurrentDocument(null);
+            setContent('');
+            return;
+          }
+          
+          console.log('📊 [NORMAL_MODE] Documents fetched successfully:', {
+            documentCount: documentsData.length,
+            documents: documentsData.map(d => ({ id: d.id, title: d.title }))
+          });
+          
+          // Set documents from data - ProjectSetupManager handles project initialization
           setDocuments(documentsData);
+          
+          if (documentsData && documentsData.length > 0) {
+            // Chapter 타입을 우선적으로 선택 (사용자가 바로 글쓰기 할 수 있도록)
+            const firstChapter = documentsData.find(doc => doc.document_type === 'chapter');
+            const selectedDoc = firstChapter || documentsData[0];
+            
+            if (selectedDoc) {
+              setCurrentDocument(selectedDoc);
+              setContent(selectedDoc.content || '');
+              console.log('✅ [NORMAL_MODE] Documents loaded successfully:', {
+                documentCount: documentsData.length,
+                selectedDocTitle: selectedDoc.title,
+                selectedDocType: selectedDoc.document_type,
+                preferredChapter: !!firstChapter
+              });
+            }
+          } else {
+            console.log('📊 [NORMAL_MODE] No documents found - ProjectSetupManager will handle initialization');
+            setCurrentDocument(null);
+            setContent('');
+          }
 
           const charactersData = await characterService.getProjectCharacters(projectId);
           setCharacters(charactersData);
-
-          if (documentsData.length > 0) {
-            const firstDoc = documentsData[0];
-            setCurrentDocument(firstDoc);
-            setContent(firstDoc.content || '');
-          }
         }
 
       } catch (err) {
-        console.error('❌ [EDITOR_LOAD] Error loading project data:', {
+        const errorDetails = {
           error: err,
           errorMessage: (err as Error)?.message,
           errorStack: (err as Error)?.stack,
           userId: user.id,
           projectId,
           isTestMode,
-          bypassAuth
-        });
+          bypassAuth,
+          timestamp: new Date().toISOString(),
+          stackTrace: (err as Error)?.stack?.split('\n').slice(0, 5) // First 5 lines of stack
+        };
+        
+        console.error('❌ [EDITOR_LOAD] Error loading project data:', errorDetails);
+        
+        // Log additional debugging info
+        if ((err as Error)?.message?.includes('content')) {
+          console.error('🔍 [DEBUG] Content-related error detected. This might be due to undefined document access.');
+        }
+        if ((err as Error)?.message?.includes('Cannot read properties of undefined')) {
+          console.error('🔍 [DEBUG] Undefined property access detected. Check null safety in document handling.');
+        }
         
         // Try graceful degradation
         try {
@@ -362,14 +470,23 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
         
         setError('프로젝트 데이터를 불러오는 중 오류가 발생했습니다.');
       } finally {
+        isLoadingProjectRef.current = false;
         setIsLoading(false);
       }
     };
 
+    const isCancelled = { current: false };
+    
     // Only load data once test mode is initialized (or if not in test mode)
     if (!bypassAuth || (bypassAuth && localStorageManager !== null)) {
-      loadProjectData();
+      loadProjectData(isCancelled);
     }
+    
+    // Cleanup function to cancel ongoing operations
+    return () => {
+      isCancelled.current = true;
+      console.log('🧹 [EDITOR_LOAD] Cleanup: cancelling ongoing operations');
+    };
   }, [user, projectId, loading, isTestMode, bypassAuth]);
   
   // Tab state
@@ -382,13 +499,13 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
   }>>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
-  // Update tabs when current document changes
+  // Update tabs when current document ID changes (not object reference)
   useEffect(() => {
     if (currentDocument) {
       const existingTab = tabs.find(tab => tab.documentId === currentDocument.id);
       
       if (!existingTab) {
-        // Create new tab
+        // Create new tab only for genuinely new documents
         const newTab = {
           id: `tab-${currentDocument.id}`,
           title: currentDocument.title,
@@ -397,6 +514,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
           isDirty: false
         };
         
+        console.log(`📂 [TAB_MANAGEMENT] Creating new tab for document: ${currentDocument.id} (${currentDocument.title})`);
         setTabs(prev => [...prev, newTab]);
         setActiveTabId(newTab.id);
       } else {
@@ -405,7 +523,69 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
         setContent(existingTab.content);
       }
     }
-  }, [currentDocument]);
+  }, [currentDocument?.id]); // ✅ Only react to document ID changes, not object reference changes
+  
+  // Initialize completion detection and document reload logic
+  useEffect(() => {
+    // If no documents and loading is complete, wait for potential initialization and retry
+    if (!currentDocument && documents.length === 0 && !isLoading && project) {
+      console.log(`🔄 [DOCUMENT_RELOAD] No documents found after initial load, setting up retry timer for ${projectId}`);
+      
+      const retryDocumentLoad = async () => {
+        try {
+          console.log(`🔄 [DOCUMENT_RELOAD] Retrying document load for ${projectId}`);
+          
+          if (isTestMode && localStorageManager) {
+            // Test mode reload
+            const documentsData = await localStorageManager.getProjectDocuments(projectId);
+            if (documentsData && documentsData.length > 0) {
+              setDocuments(documentsData);
+              const firstChapter = documentsData.find(doc => doc.document_type === 'chapter');
+              const selectedDoc = firstChapter || documentsData[0];
+              
+              if (selectedDoc) {
+                setCurrentDocument(selectedDoc);
+                setContent(selectedDoc.content || '');
+                console.log(`✅ [DOCUMENT_RELOAD] Documents reloaded successfully (test mode):`, {
+                  count: documentsData.length,
+                  selectedDoc: selectedDoc.title
+                });
+              }
+            }
+          } else {
+            // Normal mode reload
+            const documentsData = await documentService.getProjectDocuments(projectId);
+            if (documentsData && documentsData.length > 0) {
+              setDocuments(documentsData);
+              const firstChapter = documentsData.find(doc => doc.document_type === 'chapter');
+              const selectedDoc = firstChapter || documentsData[0];
+              
+              if (selectedDoc) {
+                setCurrentDocument(selectedDoc);
+                setContent(selectedDoc.content || '');
+                console.log(`✅ [DOCUMENT_RELOAD] Documents reloaded successfully:`, {
+                  count: documentsData.length,
+                  selectedDoc: selectedDoc.title,
+                  selectedType: selectedDoc.document_type
+                });
+              }
+            }
+          }
+        } catch (error) {
+          console.error('❌ [DOCUMENT_RELOAD] Failed to reload documents:', error);
+        }
+      };
+
+      // Retry after 2 seconds to allow for initialization completion
+      const retryTimer = setTimeout(retryDocumentLoad, 2000);
+      
+      return () => {
+        clearTimeout(retryTimer);
+      };
+    }
+  }, [currentDocument, documents.length, isLoading, project, projectId, isTestMode, localStorageManager]);
+  
+  // ProjectSetupManager handles document initialization - no fallback needed
   
   // Word count
   const wordCount = content.split(/\s+/).filter(Boolean).length;
@@ -415,10 +595,21 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
     if (isDirty && currentDocument) {
       const timeout = setTimeout(async () => {
         try {
+          console.log('💾 [AUTO_SAVE] Starting auto-save');
           setSaveStatus('saving');
           
           let updatedDocument = null;
           
+          // 자동 저장 전 상태 로그
+          console.log('🔍 [AUTO_SAVE_DEBUG] Pre-save state:', {
+            documentId: currentDocument.id,
+            documentTitle: currentDocument.title,
+            contentLength: content.length,
+            contentPreview: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
+            isTestMode,
+            timestamp: new Date().toISOString()
+          });
+
           if (isTestMode && localStorageManager) {
             // Test Mode: Use LocalStorageManager
             console.log('🧪 Test Mode: Auto-saving document to LocalStorageManager');
@@ -433,22 +624,47 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
             });
           }
           
+          // 반환된 데이터 상세 검증
+          console.log('🔍 [AUTO_SAVE_DEBUG] Post-save result:', {
+            hasUpdatedDocument: !!updatedDocument,
+            updatedDocumentType: typeof updatedDocument,
+            updatedDocumentConstructor: updatedDocument?.constructor?.name,
+            updatedDocumentKeys: updatedDocument && typeof updatedDocument === 'object' ? Object.keys(updatedDocument) : 'n/a',
+            updatedDocumentId: updatedDocument?.id,
+            updatedDocumentContent: updatedDocument?.content ? 
+              updatedDocument.content.substring(0, 100) + (updatedDocument.content.length > 100 ? '...' : '') : 
+              'no content',
+            contentMatches: updatedDocument?.content === content,
+            timestamp: new Date().toISOString()
+          });
+          
           if (updatedDocument) {
-            // Update local state
-            setCurrentDocument(updatedDocument);
-            
-            // Update tab content
-            setTabs(prev => prev.map(tab => 
-              tab.documentId === currentDocument.id 
-                ? { ...tab, content: content, isDirty: false }
-                : tab
-            ));
-            
-            setSaveStatus('saved');
-            setIsDirty(false);
+            // 실제 데이터가 있는지 검증
+            if (updatedDocument.id && updatedDocument.id === currentDocument.id) {
+              // Update tab content without changing currentDocument reference
+              setTabs(prev => prev.map(tab => 
+                tab.documentId === currentDocument.id 
+                  ? { ...tab, content: content, isDirty: false }
+                  : tab
+              ));
+              
+              setSaveStatus('saved');
+              setIsDirty(false);
+              console.log('✅ [AUTO_SAVE] Auto-save completed successfully with validated data');
+            } else {
+              console.error('❌ [AUTO_SAVE_VALIDATION] Invalid updatedDocument - missing or mismatched ID:', {
+                expectedId: currentDocument.id,
+                actualId: updatedDocument.id,
+                hasId: !!updatedDocument.id
+              });
+              setSaveStatus('error');
+            }
+          } else {
+            console.warn('⚠️ [AUTO_SAVE] Auto-save returned null/undefined');
+            setSaveStatus('error');
           }
         } catch (error) {
-          console.error('Error saving document:', error);
+          console.error('❌ [AUTO_SAVE] Error saving document:', error);
           setSaveStatus('error');
         }
       }, 2000);
@@ -565,7 +781,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
     setActiveTabId(tabId);
     const tab = tabs.find(t => t.id === tabId);
     if (tab) {
-      setContent(tab.content);
+      setContent(tab.content || '');
       setIsDirty(tab.isDirty || false);
       
       // Update current document
@@ -581,10 +797,10 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
     setTabs(newTabs);
     
     // If closing the active tab, switch to another tab
-    if (tabId === activeTabId && newTabs.length > 0) {
+    if (tabId === activeTabId && newTabs.length > 0 && newTabs[0]) {
       const newActiveTab = newTabs[0];
       setActiveTabId(newActiveTab.id);
-      setContent(newActiveTab.content);
+      setContent(newActiveTab.content || '');
       setIsDirty(newActiveTab.isDirty || false);
       
       // Update current document
@@ -695,7 +911,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
   return (
     <ProtectedRoute>
       <TestModeContext.Provider value={{ isTestMode, localStorageManager }}>
-        <div className={cn(
+        <div key={i18n.language} className={cn(
           "h-screen flex flex-col bg-gray-950",
           focusMode && "focus-mode"
         )}>
@@ -932,6 +1148,7 @@ export default function EditorPage({ loaderData }: Route.ComponentProps) {
             <CenterPanel
             tabs={tabs}
             activeTabId={activeTabId}
+            projectId={projectId}
             onTabChange={handleTabChange}
             onTabClose={handleTabClose}
             onContentChange={handleContentChangeForTab}

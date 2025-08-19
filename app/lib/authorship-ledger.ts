@@ -285,6 +285,17 @@ export class AuthorshipLedger {
         .insert(allSegments);
 
       if (error) {
+        // RLS 오류는 조용히 처리 (핵심 기능에 영향 없음)
+        if (error.code === '42501' || error.message?.includes('row-level security')) {
+          console.warn('📝 [AUTHORSHIP] Skipping text segments due to RLS policy:', {
+            segments: allSegments.length,
+            documentIds: [...new Set(allSegments.map(s => s.document_id))],
+            errorCode: error.code
+          });
+          return; // Silent fail for RLS issues
+        }
+        
+        // 다른 에러는 로깅
         console.error('Error inserting text segments:', error);
       }
     }

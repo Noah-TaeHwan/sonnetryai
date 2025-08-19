@@ -80,7 +80,7 @@ export function AIResponseFeedback({
   if (isSubmitted) {
     return (
       <div className={cn("flex items-center gap-1 text-xs text-gray-500", className)}>
-        <span>{t('ai.feedback.thankYou', '피드백 감사합니다!')}</span>
+        <span>{t('ai.feedback.thankYou')}</span>
       </div>
     );
   }
@@ -97,7 +97,7 @@ export function AIResponseFeedback({
         )}
         onClick={() => handleRatingClick('positive')}
         disabled={isSubmitting}
-        title={t('ai.feedback.helpful', '도움이 되었습니다')}
+        title={t('ai.feedback.helpful')}
       >
         <ThumbsUp className="h-3 w-3" />
       </Button>
@@ -114,7 +114,7 @@ export function AIResponseFeedback({
             )}
             onClick={() => handleRatingClick('negative')}
             disabled={isSubmitting}
-            title={t('ai.feedback.notHelpful', '도움이 되지 않았습니다')}
+            title={t('ai.feedback.notHelpful')}
           >
             <ThumbsDown className="h-3 w-3" />
           </Button>
@@ -123,7 +123,7 @@ export function AIResponseFeedback({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label className="text-sm font-medium">
-                {t('ai.feedback.improvementSuggestion', '개선 제안')}
+                {t('ai.feedback.improvementSuggestion')}
               </Label>
               <Button
                 variant="ghost"
@@ -136,7 +136,7 @@ export function AIResponseFeedback({
             </div>
             
             <Textarea
-              placeholder={t('ai.feedback.placeholder', '어떤 부분이 개선되면 좋을까요? (선택사항)')}
+              placeholder={t('ai.feedback.placeholder')}
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               className="min-h-[80px] text-sm"
@@ -154,7 +154,7 @@ export function AIResponseFeedback({
                   onClick={() => submitFeedback('negative')}
                   disabled={isSubmitting}
                 >
-                  {t('ai.feedback.skipFeedback', '건너뛰기')}
+                  {t('ai.feedback.skipFeedback')}
                 </Button>
                 <Button
                   size="sm"
@@ -164,10 +164,10 @@ export function AIResponseFeedback({
                   {isSubmitting ? (
                     <>
                       <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-1" />
-                      {t('common.submitting', '제출 중...')}
+                      {t('common.submitting')}
                     </>
                   ) : (
-                    t('common.submit', '제출')
+                    t('common.submit')
                   )}
                 </Button>
               </div>
@@ -219,7 +219,7 @@ export function FeedbackSummary({ sessionId, className }: FeedbackSummaryProps) 
         className={cn("text-xs text-gray-500 hover:text-gray-700", className)}
       >
         <MessageCircle className="h-3 w-3 mr-1" />
-        {t('ai.feedback.viewSummary', '피드백 요약 보기')}
+        {t('ai.feedback.viewSummary')}
       </Button>
     );
   }
@@ -228,7 +228,7 @@ export function FeedbackSummary({ sessionId, className }: FeedbackSummaryProps) 
     return (
       <div className={cn("flex items-center gap-1 text-xs text-gray-500", className)}>
         <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400" />
-        {t('common.loading', '로딩 중...')}
+        {t('common.loading')}
       </div>
     );
   }
@@ -241,7 +241,7 @@ export function FeedbackSummary({ sessionId, className }: FeedbackSummaryProps) 
     <div className={cn("space-y-2 text-xs", className)}>
       <div className="flex items-center gap-2">
         <span className="text-gray-600 dark:text-gray-400">
-          {t('ai.feedback.satisfaction', '만족도:')}
+          {t('ai.feedback.satisfaction')}
         </span>
         <span className={cn(
           "font-medium",
@@ -255,7 +255,7 @@ export function FeedbackSummary({ sessionId, className }: FeedbackSummaryProps) 
       {trends.recommendations.length > 0 && (
         <div className="space-y-1">
           <span className="text-gray-600 dark:text-gray-400">
-            {t('ai.feedback.recommendations', '개선 제안:')}
+            {t('ai.feedback.recommendations')}
           </span>
           <ul className="list-disc list-inside space-y-1 text-gray-700 dark:text-gray-300">
             {trends.recommendations.slice(0, 2).map((rec, index) => (

@@ -752,7 +752,7 @@ export function AIChat({
     registerShortcut({
       key: 'Enter',
       ctrlKey: true,
-      description: t('shortcuts.sendMessage', '메시지 전송'),
+      description: t('shortcuts.sendMessage'),
       action: () => {
         if (input.trim() && !isGenerating) {
           sendMessage();
@@ -765,10 +765,10 @@ export function AIChat({
     registerShortcut({
       key: 'i',
       ctrlKey: true,
-      description: t('shortcuts.focusInput', '입력창 포커스'),
+      description: t('shortcuts.focusInput'),
       action: () => {
         inputRef.current?.focus();
-        announce(t('accessibility.inputFocused', '입력창에 포커스되었습니다.'));
+        announce(t('accessibility.inputFocused'));
       },
       category: 'chat'
     });
@@ -778,11 +778,11 @@ export function AIChat({
       key: 'c',
       ctrlKey: true,
       shiftKey: true,
-      description: t('shortcuts.clearChat', '채팅 지우기'),
+      description: t('shortcuts.clearChat'),
       action: () => {
         if (activeSessionId && messages.length > 0) {
           clearChat();
-          announce(t('accessibility.chatCleared', '채팅이 지워졌습니다.'));
+          announce(t('accessibility.chatCleared'));
         }
       },
       category: 'chat'
@@ -793,10 +793,10 @@ export function AIChat({
       key: 'a',
       ctrlKey: true,
       altKey: true,
-      description: t('shortcuts.accessibilitySettings', '접근성 설정'),
+      description: t('shortcuts.accessibilitySettings'),
       action: () => {
         setShowAccessibilitySettings(true);
-        announce(t('accessibility.settingsOpened', '접근성 설정이 열렸습니다.'));
+        announce(t('accessibility.settingsOpened'));
       },
       category: 'general'
     });
@@ -804,11 +804,11 @@ export function AIChat({
     // 스트리밍 취소 (Escape)
     registerShortcut({
       key: 'Escape',
-      description: t('shortcuts.cancelStreaming', '응답 생성 취소'),
+      description: t('shortcuts.cancelStreaming'),
       action: () => {
         if (isGenerating) {
           cancelStreaming();
-          announce(t('accessibility.streamingCancelled', '응답 생성이 취소되었습니다.'));
+          announce(t('accessibility.streamingCancelled'));
         }
       },
       category: 'chat'
@@ -880,7 +880,7 @@ export function AIChat({
             <Sparkles className="w-4 h-4 text-purple-400" />
             {t("editor.aiChatTitle")}
             {shouldUseVirtualization && (
-              <Zap className="w-3 h-3 text-yellow-400" title="고성능 모드" />
+              <Zap className="w-3 h-3 text-yellow-400" title={t("editor.ai.highPerformanceMode")} />
             )}
           </h3>
           <div className="flex items-center gap-1">
@@ -890,7 +890,7 @@ export function AIChat({
                 size="sm"
                 className="h-7 w-7 p-0 text-red-400 hover:text-red-300"
                 onClick={cancelStreaming}
-                title="스트리밍 취소"
+                title={t("editor.ai.cancelStreaming")}
               >
                 <X className="w-3 h-3" />
               </Button>
@@ -900,7 +900,7 @@ export function AIChat({
               size="sm"
               className="h-7 w-7 p-0 text-gray-400 hover:text-white"
               onClick={() => setShowSearch(true)}
-              title="대화 검색"
+              title={t("editor.ai.searchConversations")}
             >
               <Search className="w-3 h-3" />
             </Button>
@@ -909,7 +909,7 @@ export function AIChat({
               size="sm"
               className="h-7 w-7 p-0 text-gray-400 hover:text-white"
               onClick={() => setShowExportManager(true)}
-              title="내보내기 관리"
+              title={t("editor.ai.exportManagement")}
             >
               <FileDown className="w-3 h-3" />
             </Button>
@@ -918,7 +918,7 @@ export function AIChat({
               size="sm"
               className="h-7 w-7 p-0 text-gray-400 hover:text-white"
               onClick={() => setShowSyncStatus(!showSyncStatus)}
-              title="동기화 상태"
+              title={t("editor.ai.syncStatus")}
             >
               <Wifi className="w-3 h-3" />
             </Button>
@@ -946,7 +946,7 @@ export function AIChat({
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onClick={() => setShowAccessibilitySettings(true)}>
                   <Accessibility className="w-4 h-4 mr-2" />
-                  {t("accessibility.settings.title", "접근성 설정")}
+                  {t("accessibility.settings.title")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={clearSession}>
@@ -1128,7 +1128,7 @@ export function AIChat({
                   )}
                   {...getAriaAttributes(
                     'article',
-                    `${message.role === 'user' ? t('accessibility.userMessage', '사용자 메시지') : t('accessibility.aiMessage', 'AI 응답')} ${index + 1}`,
+                    `${message.role === 'user' ? t('accessibility.userMessage') : t('accessibility.aiMessage')} ${index + 1}`,
                     `message-${message.id}-meta`
                   )}
                   aria-posinset={index + 1}
@@ -1138,14 +1138,14 @@ export function AIChat({
                   {/* Screen reader announcement for new messages */}
                   {message.role === 'assistant' && (
                     <div className="sr-only" aria-live="polite">
-                      {t('accessibility.newAiResponse', 'AI가 새로운 응답을 보냈습니다.')}
+                      {t('accessibility.newAiResponse')}
                     </div>
                   )}
                   
                   <div className="whitespace-pre-wrap" aria-label={
                     message.role === 'user' 
-                      ? t('accessibility.messageContent.user', '사용자가 보낸 메시지 내용')
-                      : t('accessibility.messageContent.ai', 'AI가 보낸 응답 내용')
+                      ? t('accessibility.messageContent.user')
+                      : t('accessibility.messageContent.ai')
                   }>
                     {message.content}
                   </div>
@@ -1155,15 +1155,15 @@ export function AIChat({
                     <div 
                       id={`message-${message.id}-meta`}
                       className="text-xs text-gray-500 mt-2 flex items-center gap-2"
-                      aria-label={t('accessibility.messageMetadata', '메시지 메타데이터')}
+                      aria-label={t('accessibility.messageMetadata')}
                     >
                       {(message.metadata as any).tokensUsed && (
-                        <span aria-label={t('accessibility.tokensUsed', '사용된 토큰 수')}>
+                        <span aria-label={t('accessibility.tokensUsed')}>
                           {(message.metadata as any).tokensUsed} tokens
                         </span>
                       )}
                       {(message.metadata as any).processingTime && (
-                        <span aria-label={t('accessibility.processingTime', '처리 시간')}>
+                        <span aria-label={t('accessibility.processingTime')}>
                           {(message.metadata as any).processingTime}ms
                         </span>
                       )}
@@ -1176,7 +1176,7 @@ export function AIChat({
                   <div 
                     className="flex flex-wrap gap-1 mr-4"
                     role="toolbar"
-                    aria-label={t('accessibility.messageActions', '메시지 액션')}
+                    aria-label={t('accessibility.messageActions')}
                   >
                     {message.actions.map((action, actionIndex) => (
                       <Button
@@ -1186,7 +1186,7 @@ export function AIChat({
                         className="text-xs h-6 px-2 text-gray-400 hover:text-white"
                         onClick={() => {
                           executeAction(action);
-                          announce(t('accessibility.actionExecuted', `${action.label} 액션이 실행되었습니다.`));
+                          announce(t('accessibility.actionExecuted', `${action.label}`));
                         }}
                         {...getAriaAttributes(
                           'button',
@@ -1204,7 +1204,7 @@ export function AIChat({
                         
                         {/* Screen reader help text */}
                         <span id={`action-${message.id}-${actionIndex}-help`} className="sr-only">
-                          {action.description || t('accessibility.actionHelp', '이 액션을 실행하려면 Enter 키를 누르세요.')}
+                          {action.description || t('accessibility.actionHelp')}
                         </span>
                       </Button>
                     ))}
@@ -1356,7 +1356,7 @@ export function AIChat({
               disabled={isGenerating || !activeSessionId}
               {...getAriaAttributes(
                 'textbox',
-                t('accessibility.chatInput.label', 'AI와 대화하기 위한 메시지 입력'),
+                t('accessibility.chatInput.label'),
                 'chat-input-help'
               )}
               aria-expanded={false}
@@ -1366,13 +1366,13 @@ export function AIChat({
             
             {/* Screen reader helper text */}
             <div id="chat-input-help" className="sr-only">
-              {t('accessibility.chatInput.help', 'Enter 키로 메시지 전송, Ctrl+Enter로도 전송 가능, Escape로 취소')}
+              {t('accessibility.chatInput.help')}
             </div>
             
             {/* Status for screen readers */}
             <div id="chat-status" className="sr-only" aria-live="polite">
-              {isGenerating && t('accessibility.generating', 'AI가 응답을 생성하고 있습니다...')}
-              {!activeSessionId && t('accessibility.noSession', '세션이 선택되지 않았습니다.')}
+              {isGenerating && t('accessibility.generating')}
+              {!activeSessionId && t('accessibility.noSession')}
             </div>
             
             {/* Connection indicator */}
@@ -1388,7 +1388,7 @@ export function AIChat({
             className="btn-premium px-3"
             {...getAriaAttributes(
               'button',
-              t('accessibility.sendButton.label', '메시지 전송'),
+              t('accessibility.sendButton.label'),
               'send-button-help'
             )}
           >
@@ -1399,15 +1399,15 @@ export function AIChat({
             )}
             <span className="sr-only">
               {isGenerating 
-                ? t('accessibility.sendButton.generating', '응답 생성 중...') 
-                : t('accessibility.sendButton.ready', '메시지 전송')
+                ? t('accessibility.sendButton.generating') 
+                : t('accessibility.sendButton.ready')
               }
             </span>
           </Button>
           
           {/* Screen reader helper for send button */}
           <div id="send-button-help" className="sr-only">
-            {t('accessibility.sendButton.help', 'Ctrl+Enter 키보드 단축키로도 전송할 수 있습니다.')}
+            {t('accessibility.sendButton.help')}
           </div>
         </div>
       </div>

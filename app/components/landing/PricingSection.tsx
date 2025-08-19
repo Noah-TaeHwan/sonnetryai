@@ -69,7 +69,7 @@ export function PricingSection() {
   ];
 
   return (
-    <section id="pricing" className="relative py-24 px-6 lg:px-8 overflow-hidden">
+    <section id="pricing" className="relative py-24 px-6 lg:px-8 overflow-hidden" key={i18n.language}>
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.03] via-transparent to-pink-500/[0.03]" />
       
@@ -82,10 +82,10 @@ export function PricingSection() {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-6 gradient-text-subtle" suppressHydrationWarning={true}>
+          <h2 className="text-4xl md:text-5xl font-bold mb-6 gradient-text-subtle">
             {t('landing.pricing.title')}
           </h2>
-          <p className="text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed" suppressHydrationWarning={true}>
+          <p className="text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
             {t('landing.pricing.subtitleLine1')}<br />
             {t('landing.pricing.subtitleLine2')}
           </p>
@@ -109,7 +109,7 @@ export function PricingSection() {
                 {/* Popular Badge */}
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-1 text-sm font-medium border-0" suppressHydrationWarning={true}>
+                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-1 text-sm font-medium border-0" >
                       <Star className="w-3 h-3 mr-1" />
                       {t('landing.pricing.pro.popular')}
                     </Badge>
@@ -132,13 +132,13 @@ export function PricingSection() {
                     )}
                   </div>
                   
-                  <h3 className="text-2xl font-bold text-white mb-2" suppressHydrationWarning={true}>{plan.name}</h3>
-                  <p className="text-gray-400 mb-4" suppressHydrationWarning={true}>{plan.description}</p>
+                  <h3 className="text-2xl font-bold text-white mb-2" >{plan.name}</h3>
+                  <p className="text-gray-400 mb-4" >{plan.description}</p>
                   
                   <div className="flex items-baseline justify-center">
-                    <span className="text-5xl font-bold text-white" suppressHydrationWarning={true}>{plan.price}</span>
+                    <span className="text-5xl font-bold text-white" >{plan.price}</span>
                     {plan.period !== t('landing.pricing.free.period') && (
-                      <span className="text-gray-400 ml-2" suppressHydrationWarning={true}>/{plan.period}</span>
+                      <span className="text-gray-400 ml-2" >/{plan.period}</span>
                     )}
                   </div>
                 </div>
@@ -156,7 +156,7 @@ export function PricingSection() {
                       </div>
                       <span className={`text-sm ${
                         feature.included ? 'text-gray-300' : 'text-gray-600 line-through'
-                      }`} suppressHydrationWarning={true}>
+                      }`} >
                         {feature.text}
                       </span>
                     </div>
@@ -172,7 +172,7 @@ export function PricingSection() {
                         ? 'btn-premium text-white'
                         : 'btn-outline-premium text-gray-300 hover:text-white hover:bg-purple-500/10 hover:border-purple-500/50'
                     }`}
-                    suppressHydrationWarning={true}
+                    
                   >
                     {plan.ctaText}
                   </Button>
@@ -190,7 +190,7 @@ export function PricingSection() {
           viewport={{ once: true }}
           className="text-center mt-12"
         >
-          <p className="text-sm text-gray-500" suppressHydrationWarning={true}>
+          <p className="text-sm text-gray-500" >
             {t('landing.pricing.trial')}
           </p>
         </motion.div>

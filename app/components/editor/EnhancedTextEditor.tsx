@@ -321,7 +321,7 @@ export function EnhancedTextEditor({
               onClick={forceSave}
               disabled={saveState.status === 'saving' || !saveState.pendingChanges}
               className="flex items-center space-x-1 px-2 py-1 rounded text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Save (Ctrl+S)"
+              title={t('editor.actions.saveTooltip')}
             >
               <Save className="w-3 h-3" />
               <span>Save</span>
@@ -333,7 +333,7 @@ export function EnhancedTextEditor({
                 onClick={undo}
                 disabled={!canUndo}
                 className="p-1 rounded text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Undo (Ctrl+Z)"
+                title={t('editor.actions.undoTooltip')}
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
@@ -341,7 +341,7 @@ export function EnhancedTextEditor({
                 onClick={redo}
                 disabled={!canRedo}
                 className="p-1 rounded text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Redo (Ctrl+Y)"
+                title={t('editor.actions.redoTooltip')}
               >
                 <RotateCw className="w-3 h-3" />
               </button>
@@ -350,9 +350,9 @@ export function EnhancedTextEditor({
             {/* Online status */}
             <div className="flex items-center space-x-1">
               {isOnline ? (
-                <Wifi className="w-4 h-4 text-green-500" title="Online" />
+                <Wifi className="w-4 h-4 text-green-500" title={t('editor.status.online')} />
               ) : (
-                <WifiOff className="w-4 h-4 text-red-500" title="Offline" />
+                <WifiOff className="w-4 h-4 text-red-500" title={t('editor.status.offline')} />
               )}
             </div>
           </div>

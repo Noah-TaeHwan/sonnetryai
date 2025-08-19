@@ -56,6 +56,8 @@ export interface DataServiceAdapter {
 }
 
 export class SupabaseDataAdapter implements DataServiceAdapter {
+  // 🛡️ React Strict Mode 중복 방지를 위한 진행 중인 프로젝트 생성 추적
+  private ongoingCreations = new Map<string, Promise<Project>>();
   async getUserProjects(userId: string): Promise<Project[]> {
     const startTime = Date.now();
     
@@ -218,6 +220,62 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
       timestamp: new Date().toISOString()
     });
 
+    // 🔧 프로젝트 ID 유효성 검증 (UUID 형식)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!projectId || !uuidRegex.test(projectId)) {
+      console.error('❌ [INVALID_PROJECT_ID] Invalid project ID format:', projectId);
+      return null;
+    }
+
+    // 🔍 중복 프로젝트 존재 여부 확인 (디버깅용)
+    console.log('🔧 [DEBUG_CHECK] Checking for duplicate projects with same title...');
+    const duplicateCheck = await handleSupabaseCall(
+      () => supabase
+        .from('projects')
+        .select('id, title, user_id, created_at')
+        .eq('user_id', userId || '')
+        .order('created_at', { ascending: false }),
+      { disableCache: true }
+    );
+
+    if (duplicateCheck.success && duplicateCheck.data) {
+      const allUserProjects = duplicateCheck.data;
+      console.log('🔍 [DEBUG_CHECK] All user projects:', {
+        totalCount: allUserProjects.length,
+        projects: allUserProjects.map(p => ({
+          id: p.id,
+          title: p.title,
+          created_at: p.created_at,
+          isRequested: p.id === projectId
+        }))
+      });
+
+      // 요청한 프로젝트가 실제로 존재하는지 확인
+      const targetProject = allUserProjects.find(p => p.id === projectId);
+      if (!targetProject) {
+        console.error('❌ [PROJECT_NOT_FOUND] Requested project does not exist in user\'s projects:', {
+          requestedProjectId: projectId,
+          userId,
+          userProjectCount: allUserProjects.length
+        });
+        return null;
+      }
+
+      // 같은 제목의 프로젝트들 확인
+      const sameTitleProjects = allUserProjects.filter(p => p.title === targetProject.title);
+      if (sameTitleProjects.length > 1) {
+        console.warn('⚠️ [DUPLICATE_TITLES] Multiple projects with same title found:', {
+          title: targetProject.title,
+          count: sameTitleProjects.length,
+          projects: sameTitleProjects.map(p => ({
+            id: p.id,
+            created_at: p.created_at,
+            isRequested: p.id === projectId
+          }))
+        });
+      }
+    }
+
     const result = await handleSupabaseCall(
       () => {
         let query = supabase
@@ -231,8 +289,15 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
           console.log('🔒 [SUPABASE_ADAPTER] Adding user_id filter for security');
         }
         
+        console.log('🔧 [QUERY_DEBUG] About to execute query for project:', {
+          requestedProjectId: projectId,
+          hasUserFilter: !!userId,
+          queryFilters: { id: projectId, user_id: userId || 'none' }
+        });
+        
         return query.single();
-      }
+      },
+      { disableCache: true } // 캐시 비활성화로 최신 데이터 확보
     );
 
     if (!result.success) {
@@ -240,198 +305,293 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
         projectId,
         userId,
         error: result.error?.message,
-        errorCode: result.error?.code
+        errorCode: result.error?.code,
+        errorDetails: result.error?.details,
+        errorHint: result.error?.hint
+      });
+      return null;
+    }
+
+    // 🔧 응답 데이터 검증 강화
+    const rawData = result.data;
+    
+    // 배열로 래핑된 경우 처리 (api-error-handler 대응)
+    const projectData = Array.isArray(rawData) ? rawData[0] : rawData;
+    
+    if (!projectData) {
+      console.error('❌ [EMPTY_RESPONSE] No project data returned from query:', {
+        requestedProjectId: projectId,
+        rawDataType: typeof rawData,
+        isArray: Array.isArray(rawData),
+        arrayLength: Array.isArray(rawData) ? rawData.length : 'n/a'
+      });
+      return null;
+    }
+
+    console.log('🔍 [RESPONSE_DEBUG] Raw response analysis:', {
+      requestedProjectId: projectId,
+      rawDataType: typeof rawData,
+      isArray: Array.isArray(rawData),
+      arrayLength: Array.isArray(rawData) ? rawData.length : 'n/a',
+      projectData: {
+        id: projectData.id,
+        title: projectData.title,
+        user_id: projectData.user_id,
+        idMatches: projectData.id === projectId
+      }
+    });
+
+    // 반환된 프로젝트 ID가 요청한 ID와 일치하는지 검증 강화
+    if (!projectData.id || projectData.id !== projectId) {
+      console.error('🚨 [PROJECT_ID_MISMATCH] Returned project ID does not match requested ID:', {
+        requestedProjectId: projectId,
+        returnedProjectId: projectData.id,
+        returnedTitle: projectData.title,
+        returnedUserId: projectData.user_id,
+        hasReturnedId: !!projectData.id,
+        idType: typeof projectData.id,
+        requestedIdType: typeof projectId,
+        strictEquality: projectData.id === projectId,
+        looseEquality: projectData.id == projectId
+      });
+      
+      // 🚨 추가 검증: 프로젝트가 사용자 소유인지 확인
+      if (userId && projectData.user_id !== userId) {
+        console.error('🚨 [OWNERSHIP_MISMATCH] Returned project does not belong to requesting user:', {
+          requestedUserId: userId,
+          returnedUserId: projectData.user_id
+        });
+      }
+      
+      // 잘못된 프로젝트가 반환된 경우 null 반환
+      return null;
+    }
+
+    // 🔧 사용자 소유권 재검증
+    if (userId && projectData.user_id !== userId) {
+      console.error('🚨 [OWNERSHIP_VIOLATION] Project belongs to different user:', {
+        requestedUserId: userId,
+        projectUserId: projectData.user_id,
+        projectId: projectData.id,
+        projectTitle: projectData.title
       });
       return null;
     }
 
     console.log('✅ [SUPABASE_ADAPTER] Project retrieved successfully:', {
-      projectId: result.data.id,
-      title: result.data.title,
-      ownerId: result.data.user_id
+      projectId: projectData.id,
+      title: projectData.title,
+      ownerId: projectData.user_id,
+      idMatches: projectData.id === projectId,
+      userIdMatches: !userId || projectData.user_id === userId
     });
 
-    return result.data;
+    return projectData;
   }
 
   async createProject(userId: string, projectData: Omit<Project, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<Project> {
-    console.log('🚀 [CREATE_PROJECT] Starting robust project creation process...');
+    // 🛡️ React Strict Mode 중복 방지: idempotency key 생성
+    const idempotencyKey = `${userId}-${projectData.title.trim()}-${projectData.project_type}`;
     
-    // 🔧 1단계: 중복 프로젝트 제목 확인 및 수정
-    const baseTitle = projectData.title.trim();
-    let uniqueTitle = baseTitle;
-    let titleSuffix = 1;
+    // 진행 중인 생성 요청이 있다면 해당 Promise 반환
+    if (this.ongoingCreations.has(idempotencyKey)) {
+      console.log('🔄 [IDEMPOTENCY] Returning existing creation promise for:', projectData.title);
+      return this.ongoingCreations.get(idempotencyKey)!;
+    }
     
-    console.log('🔍 [DUPLICATE_CHECK] Checking for existing projects with title:', baseTitle);
+    // 새로운 생성 Promise 생성 및 저장
+    const creationPromise = this.performProjectCreation(userId, projectData, idempotencyKey);
+    this.ongoingCreations.set(idempotencyKey, creationPromise);
     
-    // 제목 중복 확인 및 고유 제목 생성 (최대 100회 시도)
-    const MAX_ATTEMPTS = 100;
-    let attempts = 0;
-    
-    while (attempts < MAX_ATTEMPTS) {
-      const result = await handleSupabaseCall(
+    return creationPromise;
+  }
+
+  private async performProjectCreation(userId: string, projectData: Omit<Project, 'id' | 'user_id' | 'created_at' | 'updated_at'>, idempotencyKey: string): Promise<Project> {
+    try {
+      console.log('🚀 [CREATE_PROJECT] Starting robust project creation process...');
+      
+      // 🔧 1단계: 중복 프로젝트 제목 확인 및 수정
+      const baseTitle = projectData.title.trim();
+      let uniqueTitle = baseTitle;
+      let titleSuffix = 1;
+      
+      console.log('🔍 [DUPLICATE_CHECK] Checking for existing projects with title:', baseTitle);
+      
+      // 제목 중복 확인 및 고유 제목 생성 (최대 100회 시도)
+      const MAX_ATTEMPTS = 100;
+      let attempts = 0;
+      
+      while (attempts < MAX_ATTEMPTS) {
+        const result = await handleSupabaseCall(
+          () => supabase
+            .from('projects')
+            .select('id, title')
+            .eq('user_id', userId)
+            .eq('title', uniqueTitle),
+          { disableCache: true }
+        );
+        
+        if (!result.success) {
+          console.error('🚨 [DUPLICATE_CHECK_ERROR] Failed to check for duplicates:', result.error?.message);
+          break; // 오류 발생 시 루프 종료
+        }
+        
+        const existingProjects = result.data;
+        if (!existingProjects || existingProjects.length === 0) {
+          console.log('✅ [DUPLICATE_CHECK] No conflicts found for title:', uniqueTitle);
+          break; // 중복되지 않는 제목 찾음
+        }
+        
+        attempts++;
+        uniqueTitle = `${baseTitle} (${titleSuffix})`;
+        titleSuffix++;
+        console.log(`🔄 [DUPLICATE_CHECK] Title conflict (attempt ${attempts}/${MAX_ATTEMPTS}), trying:`, uniqueTitle);
+        
+        // 🚨 안전 장치: 너무 많은 시도 시 에러
+        if (attempts >= MAX_ATTEMPTS) {
+          console.error('🚨 [DUPLICATE_CHECK_FAILED] Too many duplicate title attempts, aborting');
+          throw new Error(`Unable to generate unique title after ${MAX_ATTEMPTS} attempts`);
+        }
+      }
+      
+      if (uniqueTitle !== baseTitle) {
+        console.log('🔧 [TITLE_FIXED] Changed title from:', baseTitle, 'to:', uniqueTitle);
+      }
+      
+      // 🔧 2단계: 고유 ID 생성
+      const projectId = crypto.randomUUID();
+      
+      console.log('🔍 [SUPABASE] Creating project with unique title:', { 
+        userId, 
+        projectId, 
+        title: uniqueTitle 
+      });
+
+      // 🔧 3단계: 강력한 데이터 구조 구성
+      const insertData = {
+        ...projectData,
+        title: uniqueTitle,   // 🔧 고유한 제목 사용
+        id: projectId,        // 🔧 ID를 마지막에 배치하여 덮어쓰기 방지
+        user_id: userId       // 🔧 user_id도 명시적으로 마지막에 설정
+      };
+      
+      console.log('🔍 [SQL_DEBUG] Data to be inserted:', insertData);
+      console.log('🔍 [SQL_DEBUG] Object.keys order:', Object.keys(insertData));
+
+      // 🔧 4단계: INSERT 시도 (SELECT 분리)
+      console.log('🔧 [INSERT] Step 1: Inserting project data...');
+      const insertResult = await handleSupabaseCall(
         () => supabase
           .from('projects')
-          .select('id, title')
-          .eq('user_id', userId)
-          .eq('title', uniqueTitle),
+          .insert(insertData),
         { disableCache: true }
       );
+
+      if (!insertResult.success) {
+        console.error('🚨 [INSERT_ERROR] Failed to insert project:', insertResult.error);
+        throw new Error(`Failed to create project: ${insertResult.error?.message}`);
+      }
+
+      console.log('✅ [INSERT] Project inserted successfully');
+
+      // 🔧 5단계: 생성된 프로젝트 조회
+      console.log('🔧 [SELECT] Step 2: Retrieving created project...');
+      const selectResult = await handleSupabaseCall(
+        () => supabase
+          .from('projects')
+          .select('*')
+          .eq('id', projectId)
+          .single(),
+        { disableCache: true }
+      );
+
+      if (!selectResult.success || !selectResult.data) {
+        console.error('🚨 [SELECT_ERROR] Failed to retrieve created project:', selectResult.error);
+        throw new Error('Failed to retrieve created project');
+      }
+
+      // Handle potential array wrapping from api-error-handler
+      const rawProject = selectResult.data;
+      const validatedProject = Array.isArray(rawProject) ? rawProject[0] : rawProject;
       
-      if (!result.success) {
-        console.error('🚨 [DUPLICATE_CHECK_ERROR] Failed to check for duplicates:', result.error?.message);
-        break; // 오류 발생 시 루프 종료
+      console.log('🔍 [SELECT_RESPONSE] Retrieved project:', {
+        isArray: Array.isArray(rawProject),
+        dataType: typeof rawProject,
+        project: {
+          id: validatedProject?.id,
+          title: validatedProject?.title,
+          user_id: validatedProject?.user_id
+        }
+      });
+
+      // ID 검증: 프로젝트 ID가 제대로 생성되었는지 확인
+      if (!validatedProject?.id) {
+        throw new Error('Project created but ID is missing from response');
+      }
+
+      // 🔧 6단계: 생성된 프로젝트 검증
+      console.log('🔍 [VALIDATION] Validating created project...');
+      
+      // 필수 필드 검증
+      if (!validatedProject.title) {
+        throw new Error('Project created but title is missing');
       }
       
-      const existingProjects = result.data;
-      if (!existingProjects || existingProjects.length === 0) {
-        console.log('✅ [DUPLICATE_CHECK] No conflicts found for title:', uniqueTitle);
-        break; // 중복되지 않는 제목 찾음
+      if (!validatedProject.user_id) {
+        throw new Error('Project created but user_id is missing');  
       }
       
-      attempts++;
-      uniqueTitle = `${baseTitle} (${titleSuffix})`;
-      titleSuffix++;
-      console.log(`🔄 [DUPLICATE_CHECK] Title conflict (attempt ${attempts}/${MAX_ATTEMPTS}), trying:`, uniqueTitle);
+      // ID 검증: 정확한 프로젝트가 생성되었는지 확인
+      if (validatedProject.id !== projectId) {
+        console.error('🚨 [ID_MISMATCH] Created project ID differs from expected ID:', {
+          expected: projectId,
+          actual: validatedProject.id,
+          title: validatedProject.title,
+          user_id: validatedProject.user_id
+        });
+        throw new Error(`Project ID mismatch: expected ${projectId}, got ${validatedProject.id}`);
+      }
       
-      // 🚨 안전 장치: 너무 많은 시도 시 에러
-      if (attempts >= MAX_ATTEMPTS) {
-        console.error('🚨 [DUPLICATE_CHECK_FAILED] Too many duplicate title attempts, aborting');
-        throw new Error(`Unable to generate unique title after ${MAX_ATTEMPTS} attempts`);
+      // user_id 검증
+      if (validatedProject.user_id !== userId) {
+        console.error('🚨 [USER_ID_MISMATCH] Project user_id differs from expected:', {
+          expected: userId,
+          actual: validatedProject.user_id
+        });
+        throw new Error('Project user_id mismatch');
       }
-    }
-    
-    if (uniqueTitle !== baseTitle) {
-      console.log('🔧 [TITLE_FIXED] Changed title from:', baseTitle, 'to:', uniqueTitle);
-    }
-    
-    // 🔧 2단계: 고유 ID 생성
-    const projectId = crypto.randomUUID();
-    
-    console.log('🔍 [SUPABASE] Creating project with unique title:', { 
-      userId, 
-      projectId, 
-      title: uniqueTitle 
-    });
-
-    // 🔧 3단계: 강력한 데이터 구조 구성
-    const insertData = {
-      ...projectData,
-      title: uniqueTitle,   // 🔧 고유한 제목 사용
-      id: projectId,        // 🔧 ID를 마지막에 배치하여 덮어쓰기 방지
-      user_id: userId       // 🔧 user_id도 명시적으로 마지막에 설정
-    };
-    
-    console.log('🔍 [SQL_DEBUG] Data to be inserted:', insertData);
-    console.log('🔍 [SQL_DEBUG] Object.keys order:', Object.keys(insertData));
-
-    // 🔧 4단계: INSERT 시도 (SELECT 분리)
-    console.log('🔧 [INSERT] Step 1: Inserting project data...');
-    const insertResult = await handleSupabaseCall(
-      () => supabase
-        .from('projects')
-        .insert(insertData),
-      { disableCache: true }
-    );
-
-    if (!insertResult.success) {
-      console.error('🚨 [INSERT_ERROR] Failed to insert project:', insertResult.error);
-      throw new Error(`Failed to create project: ${insertResult.error?.message}`);
-    }
-
-    console.log('✅ [INSERT] Project inserted successfully');
-
-    // 🔧 5단계: 생성된 프로젝트 조회
-    console.log('🔧 [SELECT] Step 2: Retrieving created project...');
-    const selectResult = await handleSupabaseCall(
-      () => supabase
-        .from('projects')
-        .select('*')
-        .eq('id', projectId)
-        .single(),
-      { disableCache: true }
-    );
-
-    if (!selectResult.success || !selectResult.data) {
-      console.error('🚨 [SELECT_ERROR] Failed to retrieve created project:', selectResult.error);
-      throw new Error('Failed to retrieve created project');
-    }
-
-    // Handle potential array wrapping from api-error-handler
-    const rawProject = selectResult.data;
-    const validatedProject = Array.isArray(rawProject) ? rawProject[0] : rawProject;
-    
-    console.log('🔍 [SELECT_RESPONSE] Retrieved project:', {
-      isArray: Array.isArray(rawProject),
-      dataType: typeof rawProject,
-      project: {
-        id: validatedProject?.id,
-        title: validatedProject?.title,
-        user_id: validatedProject?.user_id
+      
+      // 제목 검증
+      if (validatedProject.title !== uniqueTitle) {
+        console.error('🚨 [TITLE_MISMATCH] Project title differs from expected:', {
+          expected: uniqueTitle,
+          actual: validatedProject.title
+        });
+        throw new Error('Project title mismatch');
       }
-    });
 
-    // ID 검증: 프로젝트 ID가 제대로 생성되었는지 확인
-    if (!validatedProject?.id) {
-      throw new Error('Project created but ID is missing from response');
-    }
+      // 🔧 추가 안전 검증: ID가 적절한 UUID 형식인지 확인
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(validatedProject.id)) {
+        console.error('🚨 [INVALID_UUID] Project ID is not a valid UUID:', validatedProject.id);
+        throw new Error('Invalid project ID format received from database');
+      }
 
-    // 🔧 6단계: 생성된 프로젝트 검증
-    console.log('🔍 [VALIDATION] Validating created project...');
-    
-    // 필수 필드 검증
-    if (!validatedProject.title) {
-      throw new Error('Project created but title is missing');
-    }
-    
-    if (!validatedProject.user_id) {
-      throw new Error('Project created but user_id is missing');  
-    }
-    
-    // ID 검증: 정확한 프로젝트가 생성되었는지 확인
-    if (validatedProject.id !== projectId) {
-      console.error('🚨 [ID_MISMATCH] Created project ID differs from expected ID:', {
-        expected: projectId,
-        actual: validatedProject.id,
+      console.log('✅ [VALIDATION_COMPLETE] All validations passed successfully');
+      console.log('✅ [PROJECT_CREATED] Project created successfully:', {
+        id: validatedProject.id,
         title: validatedProject.title,
         user_id: validatedProject.user_id
       });
-      throw new Error(`Project ID mismatch: expected ${projectId}, got ${validatedProject.id}`);
-    }
-    
-    // user_id 검증
-    if (validatedProject.user_id !== userId) {
-      console.error('🚨 [USER_ID_MISMATCH] Project user_id differs from expected:', {
-        expected: userId,
-        actual: validatedProject.user_id
-      });
-      throw new Error('Project user_id mismatch');
-    }
-    
-    // 제목 검증
-    if (validatedProject.title !== uniqueTitle) {
-      console.error('🚨 [TITLE_MISMATCH] Project title differs from expected:', {
-        expected: uniqueTitle,
-        actual: validatedProject.title
-      });
-      throw new Error('Project title mismatch');
-    }
 
-    // 🔧 추가 안전 검증: ID가 적절한 UUID 형식인지 확인
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(validatedProject.id)) {
-      console.error('🚨 [INVALID_UUID] Project ID is not a valid UUID:', validatedProject.id);
-      throw new Error('Invalid project ID format received from database');
+      return validatedProject;
+    } catch (error) {
+      console.error('❌ [CREATE_PROJECT] Error during project creation:', error);
+      throw error;
+    } finally {
+      // 🧹 완료 후 진행 중인 생성 기록 제거
+      this.ongoingCreations.delete(idempotencyKey);
     }
-
-    console.log('✅ [VALIDATION_COMPLETE] All validations passed successfully');
-    console.log('✅ [PROJECT_CREATED] Project created successfully:', {
-      id: validatedProject.id,
-      title: validatedProject.title,
-      user_id: validatedProject.user_id
-    });
-
-    return validatedProject;
   }
 
   /**
@@ -500,7 +660,8 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
         .from('documents')
         .select('*')
         .eq('project_id', projectId)
-        .order('order_index', { ascending: true })
+        .order('order_index', { ascending: true }),
+      { disableCache: true } // 캐시 비활성화로 항상 최신 데이터 조회
     );
 
     if (!result.success) {
@@ -508,7 +669,19 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
       return [];
     }
 
-    return result.data || [];
+    // 반환값이 배열인지 명시적으로 확인
+    const documentsData = result.data;
+    if (!Array.isArray(documentsData)) {
+      console.error('🚨 [DOCUMENTS_ERROR] getProjectDocuments returned non-array:', {
+        dataType: typeof documentsData,
+        dataConstructor: documentsData?.constructor?.name,
+        data: documentsData,
+        projectId
+      });
+      return [];
+    }
+
+    return documentsData;
   }
 
   async getDocument(documentId: string): Promise<Document | null> {
@@ -517,13 +690,22 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
         .from('documents')
         .select('*')
         .eq('id', documentId)
-        .single()
+        .single(),
+      { disableCache: true } // 캐시 무시하여 최신 데이터 확보
     );
 
     if (!result.success) {
       console.error('Failed to get document:', result.error);
       return null;
     }
+
+    console.log('📄 [GET_DOCUMENT] Document loaded from DB:', {
+      documentId,
+      title: result.data?.title,
+      contentLength: result.data?.content?.length || 0,
+      wordCount: result.data?.word_count,
+      updatedAt: result.data?.updated_at
+    });
 
     return result.data;
   }
@@ -568,27 +750,138 @@ export class SupabaseDataAdapter implements DataServiceAdapter {
   }
 
   async updateDocument(documentId: string, updates: Partial<Document>): Promise<Document> {
+    const startTime = Date.now();
+    console.log('🔍 [SUPABASE_UPDATE] Starting document update:', {
+      documentId,
+      updateFields: Object.keys(updates),
+      hasContent: 'content' in updates,
+      contentLength: updates.content?.length || 0,
+      timestamp: new Date().toISOString()
+    });
+
+    // Step 1: 업데이트 전 문서 존재 여부 확인
+    const existingDocCheck = await handleSupabaseCall(
+      () => supabase
+        .from('documents')
+        .select('id, title, content, updated_at')
+        .eq('id', documentId)
+        .single()
+    );
+
+    if (!existingDocCheck.success || !existingDocCheck.data) {
+      const error = `Document not found or access denied: ${documentId}`;
+      console.error('❌ [SUPABASE_UPDATE] Pre-update check failed:', {
+        documentId,
+        error: existingDocCheck.error?.message || 'Document not found',
+        duration: Date.now() - startTime + 'ms'
+      });
+      throw new Error(error);
+    }
+
+    console.log('✅ [SUPABASE_UPDATE] Pre-update check passed:', {
+      documentId,
+      existingTitle: existingDocCheck.data.title,
+      existingContentLength: existingDocCheck.data.content?.length || 0,
+      lastUpdated: existingDocCheck.data.updated_at
+    });
+
+    // Step 2: 업데이트 데이터 준비
     const updateData = { ...updates };
     
     // Update word count if content changed
     if (updates.content !== undefined) {
       updateData.word_count = this.countWords(updates.content);
+      console.log('📊 [SUPABASE_UPDATE] Content metrics:', {
+        newContentLength: updates.content.length,
+        newWordCount: updateData.word_count,
+        contentChanged: updates.content !== existingDocCheck.data.content
+      });
     }
 
-    const result = await handleSupabaseCall(
+    // Step 3a: 실제 업데이트 수행 (SELECT 분리하여 RLS JOIN 버그 방지)
+    console.log('🔧 [SUPABASE_UPDATE] Step 3a: Executing UPDATE operation...');
+    const updateResult = await handleSupabaseCall(
       () => supabase
         .from('documents')
         .update(updateData)
-        .eq('id', documentId)
-        .select()
-        .single()
+        .eq('id', documentId),
+      { disableCache: true }
     );
 
-    if (!result.success) {
-      throw new Error(`Failed to update document: ${result.error?.message}`);
+    if (!updateResult.success) {
+      console.error('❌ [SUPABASE_UPDATE] Update failed:', {
+        documentId,
+        error: updateResult.error?.message,
+        updateData: { ...updateData, content: updateData.content ? '[CONTENT]' : undefined },
+        duration: Date.now() - startTime + 'ms'
+      });
+      throw new Error(`Failed to update document: ${updateResult.error?.message}`);
     }
 
-    return result.data;
+    console.log('✅ [SUPABASE_UPDATE] Step 3a: UPDATE operation completed successfully');
+
+    // Step 3b: 업데이트된 문서 조회 (RLS JOIN 버그 방지를 위해 별도 SELECT)
+    console.log('🔧 [SUPABASE_UPDATE] Step 3b: Retrieving updated document...');
+    const selectResult = await handleSupabaseCall(
+      () => supabase
+        .from('documents')
+        .select('*')
+        .eq('id', documentId)
+        .single(),
+      { disableCache: true }
+    );
+
+    if (!selectResult.success) {
+      console.error('❌ [SUPABASE_UPDATE] Select after update failed:', {
+        documentId,
+        error: selectResult.error?.message,
+        note: 'UPDATE succeeded but SELECT failed - document was likely updated successfully',
+        duration: Date.now() - startTime + 'ms'
+      });
+      throw new Error(`Failed to retrieve updated document: ${selectResult.error?.message}`);
+    }
+
+    console.log('✅ [SUPABASE_UPDATE] Step 3b: Document retrieval completed successfully');
+
+    // Step 4: 결과 검증
+    const updatedDocument = selectResult.data;
+    if (!updatedDocument || !updatedDocument.id || updatedDocument.id !== documentId) {
+      const error = 'Updated document validation failed - invalid response';
+      console.error('❌ [SUPABASE_UPDATE] Response validation failed:', {
+        documentId,
+        hasData: !!updatedDocument,
+        dataId: updatedDocument?.id,
+        idMatches: updatedDocument?.id === documentId,
+        dataKeys: updatedDocument ? Object.keys(updatedDocument) : 'none'
+      });
+      throw new Error(error);
+    }
+
+    // Step 5: 내용 검증 (content 업데이트인 경우)
+    if (updates.content !== undefined) {
+      const contentMatches = updatedDocument.content === updates.content;
+      console.log('🔍 [SUPABASE_UPDATE] Content verification:', {
+        contentMatches,
+        expectedLength: updates.content.length,
+        actualLength: updatedDocument.content?.length || 0,
+        wordCountUpdated: updatedDocument.word_count === updateData.word_count
+      });
+
+      if (!contentMatches) {
+        console.warn('⚠️ [SUPABASE_UPDATE] Content mismatch detected but continuing');
+      }
+    }
+
+    console.log('✅ [SUPABASE_UPDATE] Document updated successfully:', {
+      documentId,
+      title: updatedDocument.title,
+      contentLength: updatedDocument.content?.length || 0,
+      wordCount: updatedDocument.word_count,
+      updatedAt: updatedDocument.updated_at,
+      duration: Date.now() - startTime + 'ms'
+    });
+
+    return updatedDocument;
   }
 
   async deleteDocument(documentId: string): Promise<void> {

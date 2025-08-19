@@ -37,9 +37,28 @@ export function Header() {
     setIsHydrated(true);
   }, []);
 
+  // Safe translation function that prevents hydration mismatch
+  const safeT = (key: string, defaultValue?: string) => {
+    if (!isHydrated) {
+      // Use fallback values during hydration to prevent mismatch
+      const fallbacks: Record<string, string> = {
+        'common.features': '기능',
+        'common.pricing': '요금제', 
+        'common.dashboard': '대시보드',
+        'common.login': '로그인',
+        'common.signup': '회원가입',
+        'common.logout': '로그아웃',
+        'common.settings': '설정'
+      };
+      return fallbacks[key] || defaultValue || key;
+    }
+    return t(key, defaultValue);
+  };
+
 
   return (
     <motion.header
+      key={i18n.language}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.8, delay: 0.2 }}
@@ -78,7 +97,7 @@ export function Header() {
                 }}
                 className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium"
               >
-                {t('common.features')}
+                {safeT('common.features')}
               </a>
               <a 
                 href="#pricing" 
@@ -88,7 +107,7 @@ export function Header() {
                 }}
                 className="text-gray-400 hover:text-gray-100 transition-colors text-sm font-medium"
               >
-                {t('common.pricing')}
+                {safeT('common.pricing')}
               </a>
             </nav>
 
@@ -103,7 +122,7 @@ export function Header() {
                       variant="ghost" 
                       className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
                     >
-                      {t('common.dashboard')}
+                      {safeT('common.dashboard')}
                     </Button>
                   </Link>
                   
@@ -133,14 +152,14 @@ export function Header() {
                         className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
                       >
                         <User className="mr-2 h-4 w-4" />
-                        {t('common.dashboard')}
+                        {safeT('common.dashboard')}
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => navigate('/settings')}
                         className="text-white hover:text-white hover:bg-white/10 cursor-pointer"
                       >
                         <Settings className="mr-2 h-4 w-4" />
-                        {t('common.settings')}
+                        {safeT('common.settings')}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-gray-700" />
                       <DropdownMenuItem 
@@ -151,7 +170,7 @@ export function Header() {
                         className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                       >
                         <LogOut className="mr-2 h-4 w-4" />
-                        {t('common.logout')}
+                        {safeT('common.logout')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -164,13 +183,13 @@ export function Header() {
                       variant="ghost" 
                       className="text-white hover:text-white hover:bg-white/[0.10] px-4 py-2"
                     >
-                      {t('common.login')}
+                      {safeT('common.login')}
                     </Button>
                   </Link>
                   
                   <Link to="/signup">
                     <Button className="btn-premium text-white px-4 py-2">
-                      {t('common.signup')}
+                      {safeT('common.signup')}
                     </Button>
                   </Link>
                 </>
@@ -205,7 +224,7 @@ export function Header() {
                 }}
                 className="text-gray-400 hover:text-gray-100 transition-colors"
               >
-                {t('common.features')}
+                {safeT('common.features')}
               </a>
               <a 
                 href="#pricing" 
@@ -216,7 +235,7 @@ export function Header() {
                 }}
                 className="text-gray-400 hover:text-gray-100 transition-colors"
               >
-                {t('common.pricing')}
+                {safeT('common.pricing')}
               </a>
             </nav>
             
@@ -231,7 +250,7 @@ export function Header() {
                       variant="outline" 
                       className="w-full border-gray-700 text-gray-300 hover:text-white hover:bg-white/[0.05]"
                     >
-                      {t('common.dashboard')}
+                      {safeT('common.dashboard')}
                     </Button>
                   </Link>
                   
@@ -244,7 +263,7 @@ export function Header() {
                       setIsMenuOpen(false);
                     }}
                   >
-                    {t('common.logout')}
+                    {safeT('common.logout')}
                   </Button>
                 </>
               ) : (
@@ -255,13 +274,13 @@ export function Header() {
                       variant="outline" 
                       className="w-full border-gray-700 text-gray-300 hover:text-white hover:bg-white/[0.05]"
                     >
-                      {t('common.login')}
+                      {safeT('common.login')}
                     </Button>
                   </Link>
                   
                   <Link to="/signup" className="w-full">
                     <Button className="w-full btn-premium text-white">
-                      {t('common.signup')}
+                      {safeT('common.signup')}
                     </Button>
                   </Link>
                 </>

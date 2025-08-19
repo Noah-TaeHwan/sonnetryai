@@ -88,7 +88,7 @@ export function NotificationModal({ isOpen, config, onClose }: NotificationModal
     : 0;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose} key={config.type}>
       <DialogContent 
         className={`max-w-md ${typeStyles.bgColor} ${typeStyles.borderColor} border-2 bg-gray-900/95 backdrop-blur-md`}
         showCloseButton={false}
@@ -123,7 +123,6 @@ export function NotificationModal({ isOpen, config, onClose }: NotificationModal
           <Button
             onClick={handleClose}
             className={`px-6 py-2 text-white font-medium rounded-lg transition-all duration-200 ${typeStyles.buttonColor}`}
-            suppressHydrationWarning={true}
           >
             {t('common.ok') || 'OK'}
           </Button>

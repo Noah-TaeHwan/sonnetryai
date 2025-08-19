@@ -45,7 +45,7 @@ export function LanguageSelector() {
   }, []);
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div ref={dropdownRef} className="relative" key={i18n.language}>
       <motion.button
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
@@ -53,7 +53,7 @@ export function LanguageSelector() {
         className="flex items-center gap-2 px-3 py-2 bg-white/[0.08] backdrop-blur-md rounded-lg border border-white/[0.12] hover:bg-white/[0.12] hover:border-white/[0.20] transition-all duration-200"
       >
         <Globe className="w-4 h-4 text-gray-300" />
-        <span className="text-sm font-medium text-white" suppressHydrationWarning={true}>
+        <span className="text-sm font-medium text-white">
           {currentLang.label}
         </span>
       </motion.button>

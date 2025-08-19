@@ -104,6 +104,7 @@ export function ImprovedGhostText({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const activityTrackerRef = useRef(new ActivityTracker());
   const ghostTextEngineRef = useRef<GhostTextEngine | null>(null);
+  const [isComposing, setIsComposing] = useState(false);
   
   // Authorship tracking
   const {
@@ -174,9 +175,9 @@ export function ImprovedGhostText({
     });
   };
 
-  // AI suggestion generation
+  // AI suggestion generation (한글 조합 중에는 실행하지 않음)
   useEffect(() => {
-    if (!ghostTextEnabled || !ghostTextEngineRef.current) {
+    if (!ghostTextEnabled || !ghostTextEngineRef.current || isComposing) {
       setShowSuggestion(false);
       return;
     }
@@ -255,7 +256,7 @@ export function ImprovedGhostText({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [value, ghostTextEnabled, projectData, documentId, projectId]);
+  }, [value, ghostTextEnabled, projectData, documentId, projectId, isComposing]);
 
   // 스크롤 시 위치 업데이트
   useEffect(() => {
@@ -294,8 +295,8 @@ export function ImprovedGhostText({
             trackAIAssisted(
               cursorPos,
               suggestionText,
-              suggestion.model || 'claude-3.5-sonnet',
-              suggestion.prompt,
+              'claude-3.5-sonnet', // 기본 모델명 사용
+              'ghost-text-suggestion', // 기본 프롬프트 타입
               suggestion.confidence
             );
           }
@@ -350,8 +351,8 @@ export function ImprovedGhostText({
             trackAIAssisted(
               cursorPos,
               firstWord,
-              suggestion.model || 'claude-3.5-sonnet',
-              suggestion.prompt,
+              'claude-3.5-sonnet', // 기본 모델명 사용
+              'ghost-text-partial-suggestion', // 기본 프롬프트 타입
               suggestion.confidence
             );
           }
@@ -412,6 +413,15 @@ export function ImprovedGhostText({
           const newValue = e.target.value;
           const oldValue = value;
           
+          // 항상 value를 업데이트 (한글 입력 지원)
+          onChange(newValue);
+          
+          // Composition 중에는 추가 처리만 스킵
+          if (isComposing) {
+            console.log('🔤 [IME] onChange during composition - value updated, skipping additional processing');
+            return;
+          }
+          
           // Track activity
           if (newValue.length > oldValue.length) {
             activityTrackerRef.current.recordKeystroke('insert');
@@ -424,11 +434,45 @@ export function ImprovedGhostText({
             await trackHumanInput(newValue, oldValue);
           }
           
-          onChange(newValue);
-          
           // Trigger auto-save if available
           if (autoSaveHook) {
             autoSaveHook.handleContentChange(newValue);
+          }
+        }}
+        onCompositionStart={() => {
+          console.log('🔤 [IME] Composition started');
+          setIsComposing(true);
+          setShowSuggestion(false); // 한글 조합 중에는 suggestion 숨김
+        }}
+        onCompositionEnd={async (e) => {
+          console.log('🔤 [IME] Composition ended');
+          setIsComposing(false);
+          
+          // Composition 완료 후 최종 값 업데이트
+          const newValue = e.currentTarget.value;
+          const oldValue = value;
+          
+          if (newValue !== oldValue) {
+            console.log('🔤 [IME] Updating final composed value');
+            
+            // Track activity
+            if (newValue.length > oldValue.length) {
+              activityTrackerRef.current.recordKeystroke('insert');
+            } else if (newValue.length < oldValue.length) {
+              activityTrackerRef.current.recordKeystroke('delete');
+            }
+            
+            // Track human authorship
+            if (authorshipEnabled) {
+              await trackHumanInput(newValue, oldValue);
+            }
+            
+            onChange(newValue);
+            
+            // Trigger auto-save if available
+            if (autoSaveHook) {
+              autoSaveHook.handleContentChange(newValue);
+            }
           }
         }}
         onKeyDown={(e) => {
@@ -533,8 +577,8 @@ export function ImprovedGhostText({
               showSuggestion ? "bg-green-400" : "bg-gray-600"
             )} />
             <span className="text-gray-400">
-              {isGenerating ? "AI Thinking..." : 
-               showSuggestion ? "AI Ready" : "Ghost Text"}
+              {isGenerating ? t('editor.ghostText.thinking') : 
+               showSuggestion ? t('editor.ghostText.ready') : t('editor.ghostText.enabled')}
             </span>
           </div>
           {suggestion && showSuggestion && (

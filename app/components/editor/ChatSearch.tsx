@@ -254,7 +254,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-medium text-white flex items-center gap-2">
             <Search className="w-4 h-4" />
-            대화 검색
+            {t('editor.chat.searchTitle')}
           </h3>
           <Button
             variant="ghost"
@@ -270,7 +270,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
           <Input
-            placeholder="대화 내용, 제목, 태그 검색..."
+            placeholder={t('editor.chat.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="pl-10 bg-gray-800 border-gray-700 text-white placeholder-gray-400"
@@ -286,7 +286,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
             className="text-gray-400 hover:text-white"
           >
             <Filter className="w-4 h-4 mr-2" />
-            필터
+            {t('editor.chat.filter')}
             {hasActiveFilters && (
               <Badge variant="secondary" className="ml-2 h-4 px-1 text-xs">
                 {filters.tags.length + filters.categories.length + 
@@ -309,7 +309,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
               onClick={clearFilters}
               className="text-gray-400 hover:text-white text-xs"
             >
-              초기화
+              {t('editor.chat.reset')}
             </Button>
           )}
         </div>
@@ -323,7 +323,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
             {availableTags.length > 0 && (
               <div>
                 <label className="text-sm font-medium text-gray-300 mb-2 block">
-                  태그
+                  {t('editor.chat.tags')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {availableTags.map(tag => (
@@ -350,7 +350,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
             {availableCategories.length > 0 && (
               <div>
                 <label className="text-sm font-medium text-gray-300 mb-2 block">
-                  카테고리
+                  {t('editor.chat.categories')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {availableCategories.map(category => (
@@ -384,7 +384,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                 />
                 <label htmlFor="bookmarked" className="text-sm text-gray-300 flex items-center gap-1">
                   <Bookmark className="w-3 h-3" />
-                  북마크됨
+                  {t('editor.chat.bookmarked')}
                 </label>
               </div>
               
@@ -398,7 +398,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                 />
                 <label htmlFor="archived" className="text-sm text-gray-300 flex items-center gap-1">
                   <Archive className="w-3 h-3" />
-                  보관됨
+                  {t('editor.chat.archived')}
                 </label>
               </div>
             </div>
@@ -406,7 +406,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
             {/* Date Range Filter */}
             <div>
               <label className="text-sm font-medium text-gray-300 mb-2 block">
-                날짜 범위
+                {t('editor.chat.dateRange')}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <Input
@@ -439,13 +439,13 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
           {isSearching && currentPage === 0 && (
             <div className="text-center py-8">
               <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full mx-auto mb-2" />
-              <p className="text-sm text-gray-400">검색 중...</p>
+              <p className="text-sm text-gray-400">{t('editor.chat.searching')}</p>
             </div>
           )}
 
           {searchError && (
             <div className="text-center py-8">
-              <p className="text-sm text-red-400 mb-2">검색 오류</p>
+              <p className="text-sm text-red-400 mb-2">{t('editor.chat.searchError')}</p>
               <p className="text-xs text-gray-500">{searchError}</p>
               <Button
                 variant="ghost"
@@ -453,7 +453,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                 onClick={() => performSearch(true)}
                 className="mt-2"
               >
-                다시 시도
+                {t('editor.chat.retrySearch')}
               </Button>
             </div>
           )}
@@ -465,7 +465,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                 <div>
                   <h4 className="text-sm font-medium text-gray-300 mb-3 flex items-center gap-2">
                     <MessageCircle className="w-4 h-4" />
-                    대화 세션 ({searchResults.sessions.length})
+                    {t('editor.chat.conversationSessions', { count: searchResults.sessions.length })}
                   </h4>
                   <div className="space-y-2">
                     {searchResults.sessions.map(session => (
@@ -476,7 +476,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                       >
                         <div className="flex items-start justify-between mb-2">
                           <h5 className="font-medium text-white text-sm truncate">
-                            {session.title || '제목 없음'}
+                            {session.title || t('editor.chat.untitled')}
                           </h5>
                           <div className="flex items-center gap-1 ml-2">
                             {session.is_bookmarked && (
@@ -520,7 +520,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
               {searchResults.messages.length > 0 && (
                 <div>
                   <h4 className="text-sm font-medium text-gray-300 mb-3">
-                    메시지 ({searchResults.messages.length})
+                    {t('editor.chat.messages', { count: searchResults.messages.length })}
                   </h4>
                   <div className="space-y-2">
                     {searchResults.messages.map(message => (
@@ -552,7 +552,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                                 : "border-purple-400 text-purple-300"
                             )}
                           >
-                            {message.role === 'user' ? '사용자' : 'AI'}
+                            {message.role === 'user' ? t('editor.chat.user') : t('editor.chat.ai')}
                           </Badge>
                         </div>
                       </div>
@@ -571,7 +571,7 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
                     disabled={isSearching}
                     className="text-gray-400 hover:text-white"
                   >
-                    {isSearching ? '로딩 중...' : '더 보기'}
+                    {isSearching ? t('editor.chat.loading') : t('editor.chat.loadMore')}
                   </Button>
                 </div>
               )}
@@ -580,9 +580,9 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
               {searchResults.sessions.length === 0 && searchResults.messages.length === 0 && (
                 <div className="text-center py-8">
                   <Search className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                  <p className="text-sm text-gray-400 mb-1">검색 결과가 없습니다</p>
+                  <p className="text-sm text-gray-400 mb-1">{t('editor.chat.noResults')}</p>
                   <p className="text-xs text-gray-500">
-                    다른 키워드나 필터를 시도해보세요
+                    {t('editor.chat.noResultsHint')}
                   </p>
                 </div>
               )}
@@ -592,9 +592,9 @@ export function ChatSearch({ projectId, userId, onSessionSelect, onClose }: Chat
           {!searchResults && !isSearching && !searchError && (
             <div className="text-center py-8">
               <Search className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-sm text-gray-400 mb-1">대화 검색</p>
+              <p className="text-sm text-gray-400 mb-1">{t('editor.chat.searchTitle')}</p>
               <p className="text-xs text-gray-500">
-                키워드를 입력하거나 필터를 설정하여 검색하세요
+                {t('editor.chat.searchInstructions')}
               </p>
             </div>
           )}
