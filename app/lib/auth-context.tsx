@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { authService, type AuthState } from './auth';
 import type { Profile } from './database.types';
@@ -168,26 +168,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []); // 🚨 CRITICAL FIX: Remove [user] dependency to prevent infinite loop
 
   // Auth methods
-  const signIn = async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string) => {
     setLoading(true);
     const result = await authService.signIn(email, password);
     setLoading(false);
     return { error: result.error };
-  };
+  }, []);
 
-  const signUp = async (email: string, password: string, metadata?: { full_name?: string }) => {
+  const signUp = useCallback(async (email: string, password: string, metadata?: { full_name?: string }) => {
     setLoading(true);
     const result = await authService.signUp(email, password, metadata);
     setLoading(false);
     return { error: result.error };
-  };
+  }, []);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = useCallback(async () => {
     setLoading(true);
     const result = await authService.signInWithGoogle();
     setLoading(false);
     return { error: result.error };
-  };
+  }, []);
 
   const signOut = useCallback(async () => {
     setLoading(true);
@@ -199,15 +199,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: result.error };
   }, []);
 
-  const resetPassword = async (email: string) => {
+  const resetPassword = useCallback(async (email: string) => {
     return await authService.resetPassword(email);
-  };
+  }, []);
 
-  const updatePassword = async (password: string) => {
+  const updatePassword = useCallback(async (password: string) => {
     return await authService.updatePassword(password);
-  };
+  }, []);
 
-  const updateProfile = async (updates: Partial<Profile>) => {
+  const updateProfile = useCallback(async (updates: Partial<Profile>) => {
     if (!user) return { error: new Error('User not authenticated') };
     
     const result = await authService.updateUserProfile(user.id, updates);
@@ -215,16 +215,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(result.profile);
     }
     return { error: result.error };
-  };
+  }, [user]);
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!user) return;
     // Reset cache to force refresh
     setLastProfileUserId(null);
     await loadUserProfile(user.id);
-  };
+  }, [user, loadUserProfile]);
 
-  const value: AuthContextType = {
+  const value = useMemo(() => ({
     user,
     session,
     profile,
@@ -237,7 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updatePassword,
     updateProfile,
     refreshProfile
-  };
+  }), [user, session, profile, loading, signIn, signUp, signInWithGoogle, signOut, resetPassword, updatePassword, updateProfile, refreshProfile]);
 
   return (
     <AuthContext.Provider value={value}>
