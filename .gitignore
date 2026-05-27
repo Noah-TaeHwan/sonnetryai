@@ -27,3 +27,9 @@ test-auth-flow.js
 test-supabase-connection.js
 setup-profile-trigger.js
 debug.log
+
+# Environment files (added 2026-05-27 — kept untracked for security)
+.env
+.env.development
+.env.production
+.env.staging
