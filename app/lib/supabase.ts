@@ -3,8 +3,8 @@ import type { Database } from './database.types';
 import { GracefulDegradationService } from './graceful-degradation';
 
 // Use import.meta.env for client-side environment variables in Vite
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lmbdrpoqjrpgfomwxred.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'REDACTED-JWT';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 // Initialize graceful degradation
 GracefulDegradationService.initialize();

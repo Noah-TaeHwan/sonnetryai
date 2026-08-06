@@ -18,43 +18,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Manual chunk splitting for better caching
-        manualChunks: {
-          // Vendor chunks
-          'react-vendor': ['react', 'react-dom'],
-          'ui-vendor': [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-select',
-            '@radix-ui/react-scroll-area',
-            '@radix-ui/react-progress',
-            '@radix-ui/react-accordion',
-            '@radix-ui/react-checkbox',
-            '@radix-ui/react-label',
-            '@radix-ui/react-slot'
-          ],
-          'animation-vendor': ['framer-motion'],
-          'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
-          'supabase-vendor': ['@supabase/supabase-js'],
-          'utils-vendor': ['clsx', 'tailwind-merge', 'class-variance-authority'],
-          
-          // Feature-based chunks
-          'editor-core': [
-            'app/components/editor/TextEditor',
-            'app/components/editor/DocumentEditor',
-            'app/components/editor/EditorLayout'
-          ],
-          'ai-features': [
-            'app/lib/ghost-text-engine',
-            'app/lib/ai-chat-service',
-            'app/lib/claude-api'
-          ],
-          'import-features': [
-            'app/lib/smart-import',
-            'app/components/import/FileUpload',
-            'app/components/import/AnalysisProgress'
-          ]
-        },
         
         // Optimize chunk file names
         chunkFileNames: (chunkInfo) => {
