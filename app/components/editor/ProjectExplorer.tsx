@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { 
   ChevronRight, 
   ChevronDown, 
@@ -34,6 +35,7 @@ import {
 import {
   CSS,
 } from '@dnd-kit/utilities';
+import { motion } from 'framer-motion';
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -47,6 +49,7 @@ import { Input } from "~/components/ui/input";
 import { NewChapterDialog } from "./NewChapterDialog";
 import { useProjectStructure, type ProjectStructureNode } from "~/lib/project-structure";
 import { useProjectInitialization } from "~/lib/project-setup";
+import { ProgressIndicator } from "./enhanced/ProgressIndicator";
 
 interface ProjectExplorerProps {
   projectId: string;
@@ -55,11 +58,51 @@ interface ProjectExplorerProps {
   onNavigate: (documentId: string) => void;
 }
 
-// Helper function for status icons
-function getStatusIcon(wordCount: number) {
-  if (wordCount === 0) return <span className="text-gray-500 text-xs">○</span>;
-  if (wordCount < 500) return <span className="text-yellow-400 text-xs">◐</span>;
-  return <span className="text-green-400 text-xs">●</span>;
+// Helper function for chapter status and progress
+function getChapterProgress(document: ProjectStructureNode) {
+  const { wordCount } = document;
+  const targetWordCount = 1000; // Default target, could be from metadata
+  
+  // Calculate progress percentage
+  const progress = Math.min((wordCount / targetWordCount) * 100, 100);
+  
+  // Determine status based on word count
+  let status: 'current' | 'completed' | 'incomplete';
+  if (wordCount >= targetWordCount) {
+    status = 'completed';
+  } else if (wordCount > 0) {
+    status = 'current';  
+  } else {
+    status = 'incomplete';
+  }
+  
+  return { progress, status };
+}
+
+// Helper function for part status and progress
+function getPartProgress(part: any, chapters: ProjectStructureNode[]) {
+  if (!chapters || chapters.length === 0) {
+    return { progress: 0, status: 'incomplete' as const, completedChapters: 0, totalChapters: 0 };
+  }
+  
+  const totalChapters = chapters.length;
+  const completedChapters = chapters.filter(ch => {
+    const chapterProgress = getChapterProgress(ch);
+    return chapterProgress.status === 'completed';
+  }).length;
+  
+  const progress = totalChapters > 0 ? (completedChapters / totalChapters) * 100 : 0;
+  
+  let status: 'current' | 'completed' | 'incomplete';
+  if (completedChapters === totalChapters && totalChapters > 0) {
+    status = 'completed';
+  } else if (completedChapters > 0) {
+    status = 'current';
+  } else {
+    status = 'incomplete';
+  }
+  
+  return { progress, status, completedChapters, totalChapters };
 }
 
 // Sortable document item component with drag and drop
@@ -94,7 +137,7 @@ function SortableDocumentItem({
   };
 
   return (
-    <div
+    <motion.div
       ref={setNodeRef}
       style={style}
       {...attributes}
@@ -106,6 +149,8 @@ function SortableDocumentItem({
         isDragging && "opacity-50"
       )}
       onClick={() => onNavigate(document.id)}
+      whileHover={{ x: 2 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
     >
       <div
         {...listeners}
@@ -120,11 +165,16 @@ function SortableDocumentItem({
       )}>
         {document.title}
       </span>
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-gray-500">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-500 min-w-[2rem] text-right">
           {document.wordCount === 0 ? '0' : `${document.wordCount}w`}
         </span>
-        {getStatusIcon(document.wordCount)}
+        <ProgressIndicator
+          progress={getChapterProgress(document).progress}
+          indicator={getChapterProgress(document).status === 'completed' ? '✓' : 
+                    getChapterProgress(document).status === 'current' ? '•' : '○'}
+          size="xs"
+        />
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -146,7 +196,7 @@ function SortableDocumentItem({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </motion.div>
   );
 }
 
@@ -182,11 +232,16 @@ function DocumentItem({
       )}>
         {document.title}
       </span>
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-gray-500">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-500 min-w-[2rem] text-right">
           {document.wordCount === 0 ? '0' : `${document.wordCount}w`}
         </span>
-        {getStatusIcon(document.wordCount)}
+        <ProgressIndicator
+          progress={getChapterProgress(document).progress}
+          indicator={getChapterProgress(document).status === 'completed' ? '✓' : 
+                    getChapterProgress(document).status === 'current' ? '•' : '○'}
+          size="xs"
+        />
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -246,6 +301,8 @@ export function ProjectExplorer({
   const [renamingDocument, setRenamingDocument] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [focusedItem, setFocusedItem] = useState<string | null>(null);
+  const [enableVirtualScrolling, setEnableVirtualScrolling] = useState(false);
+  const [virtualScrollContainer, setVirtualScrollContainer] = useState<HTMLDivElement | null>(null);
 
   // Memoized part data with word counts to prevent expensive recalculations
   const partsWithMetadata = useMemo(() => {
@@ -253,15 +310,63 @@ export function ProjectExplorer({
       const chapters = structure.chapters.get(part.id) || [];
       const wordCount = getPartWordCount(part.id);
       const isExpanded = expandedParts.has(part.id);
+      const partProgress = getPartProgress(part, chapters);
       
       return {
         ...part,
         chapters,
         wordCount,
-        isExpanded
+        isExpanded,
+        progress: partProgress
       };
     });
   }, [structure.parts, structure.chapters, getPartWordCount, expandedParts]);
+
+  // Flatten items for virtual scrolling
+  const flattenedItems = useMemo(() => {
+    const items: Array<{
+      id: string;
+      type: 'part' | 'chapter';
+      data: any;
+      level: number;
+    }> = [];
+    
+    partsWithMetadata.forEach(part => {
+      items.push({
+        id: part.id,
+        type: 'part',
+        data: part,
+        level: 0
+      });
+      
+      if (part.isExpanded) {
+        part.chapters.forEach(chapter => {
+          items.push({
+            id: chapter.id,
+            type: 'chapter',
+            data: chapter,
+            level: 1
+          });
+        });
+      }
+    });
+    
+    return items;
+  }, [partsWithMetadata]);
+
+  // Enable virtual scrolling for large projects
+  useEffect(() => {
+    const shouldEnableVirtual = flattenedItems.length > 50;
+    setEnableVirtualScrolling(shouldEnableVirtual);
+  }, [flattenedItems.length]);
+
+  // Virtual scrolling setup
+  const virtualizer = useVirtualizer({
+    count: flattenedItems.length,
+    getScrollElement: () => virtualScrollContainer,
+    estimateSize: () => 40, // Estimated item height
+    enabled: enableVirtualScrolling,
+  });
 
   // Handle search
   const handleSearch = useCallback((query: string) => {
@@ -557,7 +662,7 @@ export function ProjectExplorer({
             <Folder className="w-4 h-4 text-purple-400" />
             {projectTitle}
           </h3>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -625,7 +730,10 @@ export function ProjectExplorer({
       </div>
 
       {/* Tree Structure */}
-      <div className="flex-1 scrollbar-invisible p-2">
+      <div 
+        ref={setVirtualScrollContainer}
+        className="flex-1 scrollbar-invisible p-2"
+      >
         {searchQuery && searchResults.length > 0 ? (
           /* Search Results */
           <div className="space-y-1">
@@ -711,22 +819,30 @@ export function ProjectExplorer({
             <div className="space-y-1">
               {partsWithMetadata.map(part => {
                 return (
-                  <div key={part.id} className="select-none">
+                  <motion.div 
+                    key={part.id} 
+                    className="select-none"
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
                     {/* Part */}
-                    <div
+                    <motion.div
                       className={cn(
                         "flex items-center gap-1 py-2 px-3 rounded hover:bg-gray-700/60 cursor-pointer group",
                         focusedItem === part.id && "ring-2 ring-purple-400/50 bg-purple-500/10"
                       )}
                       onClick={() => togglePart(part.id)}
+                      whileHover={{ x: 2 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     >
-                      <button className="p-1 text-gray-400">
-                        {part.isExpanded ? (
-                          <ChevronDown className="w-4 h-4" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4" />
-                        )}
-                      </button>
+                      <motion.button 
+                        className="p-1 text-gray-400"
+                        animate={{ rotate: part.isExpanded ? 90 : 0 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </motion.button>
                       {part.isExpanded ? (
                         <FolderOpen className="w-5 h-5 text-purple-400" />
                       ) : (
@@ -750,9 +866,20 @@ export function ProjectExplorer({
                           {part.title}
                         </span>
                       )}
-                      <span className="text-xs text-gray-500">
-                        {part.wordCount === 0 ? '0' : `${part.wordCount}w`}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-500">
+                          {part.wordCount === 0 ? '0' : `${part.wordCount}w`}
+                        </span>
+                        <ProgressIndicator
+                          progress={part.progress.progress}
+                          indicator={
+                            part.progress.status === 'completed' ? '✓' : 
+                            part.progress.status === 'current' ? '●' : '○'
+                          }
+                          size="xs"
+                          title={`${part.progress.completedChapters}/${part.progress.totalChapters} chapters completed`}
+                        />
+                      </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
@@ -781,30 +908,46 @@ export function ProjectExplorer({
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </div>
+                    </motion.div>
 
                     {/* Chapters */}
                     {part.isExpanded && part.chapters.length > 0 && (
-                      <div className="ml-4 space-y-0.5">
+                      <motion.div 
+                        className="ml-4 space-y-0.5"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                      >
                         <SortableContext
                           items={part.chapters.map(ch => ch.id)}
                           strategy={verticalListSortingStrategy}
                         >
-                          {part.chapters.map(chapter => (
-                            <SortableDocumentItem
+                          {part.chapters.map((chapter, index) => (
+                            <motion.div
                               key={chapter.id}
-                              document={chapter}
-                              isActive={chapter.id === currentDocumentId}
-                              isFocused={focusedItem === chapter.id}
-                              onNavigate={onNavigate}
-                              onRename={handleRename}
-                              onDelete={handleDelete}
-                            />
+                              initial={{ opacity: 0, x: -20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ 
+                                duration: 0.2, 
+                                delay: index * 0.05,
+                                ease: "easeOut"
+                              }}
+                            >
+                              <SortableDocumentItem
+                                document={chapter}
+                                isActive={chapter.id === currentDocumentId}
+                                isFocused={focusedItem === chapter.id}
+                                onNavigate={onNavigate}
+                                onRename={handleRename}
+                                onDelete={handleDelete}
+                              />
+                            </motion.div>
                           ))}
                         </SortableContext>
-                      </div>
+                      </motion.div>
                     )}
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

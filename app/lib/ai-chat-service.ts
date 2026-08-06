@@ -2,6 +2,8 @@ import { supabase } from './supabase';
 import { advancedContextManager } from './advanced-context-manager';
 import { AIResponseQualityManager, type ResponseQualitySettings } from './ai-response-quality-manager';
 import type { ChatSession, ChatMessage, Project, Character, Location, Document } from './database.types';
+import type { EmotionMetrics, EmotionInsights, EmotionAnalysisConfig } from '../types/emotion.types';
+import { contextAwarenessEngine } from './context-awareness-engine';
 
 export interface ChatContext {
   projectId: string;
@@ -11,6 +13,16 @@ export interface ChatContext {
   currentLocation?: Location;
   sceneType?: 'dialogue' | 'action' | 'description' | 'internal' | 'transition';
   previousText?: string;
+  
+  // 📊 감정 기반 컨텍스트 (Phase 4: AI Chat 감정 조정)
+  currentEmotion?: EmotionMetrics;     // 현재 감정 상태
+  emotionHistory?: EmotionMetrics[];   // 최근 5개 감정 이력 (응답 조정용)
+  emotionInsights?: EmotionInsights;   // 감정 인사이트 요약
+  emotionConfig?: {                    // 응답 조정 설정
+    enableEmotionAdjustment: boolean;
+    sensitivityLevel: 'low' | 'medium' | 'high';
+    responseStyle: 'empathetic' | 'professional' | 'adaptive';
+  };
 }
 
 export interface ChatAction {
@@ -728,6 +740,7 @@ export class AIChatService {
 
   /**
    * Builds contextual prompt based on project data and user message with advanced context management
+   * 🧠 Phase 4: AI Chat 감정 조정 - 감정 인식 기반 프롬프트 생성
    */
   private static async buildContextualPrompt(
     message: string,
@@ -746,8 +759,56 @@ export class AIChatService {
       settings = AIResponseQualityManager.getDefaultSettings();
     }
 
-    // Build quality-enhanced system prompt
-    let systemPrompt = AIResponseQualityManager.buildQualityPrompt(settings, context, mode);
+    // 🧠 Phase 4: 감정 데이터 수집 및 컨텍스트 확장
+    let emotionAwareContext = { ...context };
+    
+    try {
+      // Context Awareness Engine에서 현재 감정 상태 가져오기
+      if (!context.currentEmotion) {
+        const currentEmotion = contextAwarenessEngine.getCurrentEmotion();
+        if (currentEmotion) {
+          emotionAwareContext.currentEmotion = currentEmotion;
+        }
+      }
+
+      // 감정 이력이 없는 경우 생성 (최근 5개)
+      if (!context.emotionHistory && emotionAwareContext.currentEmotion) {
+        emotionAwareContext.emotionHistory = [emotionAwareContext.currentEmotion];
+      }
+
+      // 감정 설정이 없는 경우 기본 설정 적용
+      if (!context.emotionConfig) {
+        emotionAwareContext.emotionConfig = {
+          enableEmotionAdjustment: true,
+          sensitivityLevel: 'medium',
+          responseStyle: 'adaptive'
+        };
+      }
+
+      console.log('🧠 [AI_CHAT] 감정 데이터 수집 완료:', {
+        hasEmotion: !!emotionAwareContext.currentEmotion,
+        sentiment: emotionAwareContext.currentEmotion?.sentiment,
+        writingFlow: emotionAwareContext.currentEmotion?.writingFlow,
+        config: emotionAwareContext.emotionConfig
+      });
+    } catch (error) {
+      console.warn('🧠 [AI_CHAT] 감정 데이터 수집 실패:', error);
+      // 감정 데이터 수집 실패 시에도 기본 AI Chat 기능은 유지
+    }
+
+    // Build quality-enhanced system prompt with emotion awareness
+    let systemPrompt = AIResponseQualityManager.buildQualityPrompt(settings, emotionAwareContext, mode);
+    
+    // 감정 기반 프롬프트 모디파이어 추가
+    const emotionPromptModifier = this.buildEmotionAwarePrompt(
+      emotionAwareContext.currentEmotion,
+      emotionAwareContext.emotionConfig
+    );
+    
+    if (emotionPromptModifier) {
+      systemPrompt += emotionPromptModifier;
+      console.log('🧠 [AI_CHAT] 감정 기반 프롬프트 조정 적용됨');
+    }
     
     // Add legacy mode-specific prompts for backward compatibility
     switch (mode) {
@@ -769,7 +830,7 @@ export class AIChatService {
       try {
         const optimizedContext = advancedContextManager.getOptimizedContext(
           sessionId,
-          context.projectId,
+          emotionAwareContext.projectId,
           {
             maxContextTokens: 6000, // Leave room for response
             maxHistoryMessages: 10,
@@ -846,20 +907,32 @@ export class AIChatService {
         }
 
         // Add current context from the request
-        if (context.activeCharacters.length > 0) {
+        if (emotionAwareContext.activeCharacters.length > 0) {
           enhancedPrompt += '현재 활성 캐릭터:\n';
-          context.activeCharacters.forEach(char => {
+          emotionAwareContext.activeCharacters.forEach(char => {
             enhancedPrompt += `- ${char.name} (${char.role})\n`;
           });
           enhancedPrompt += '\n';
         }
 
-        if (context.currentLocation) {
-          enhancedPrompt += `현재 장소: ${context.currentLocation.name}\n\n`;
+        if (emotionAwareContext.currentLocation) {
+          enhancedPrompt += `현재 장소: ${emotionAwareContext.currentLocation.name}\n\n`;
         }
 
-        if (context.sceneType) {
-          enhancedPrompt += `현재 씬 유형: ${context.sceneType}\n\n`;
+        if (emotionAwareContext.sceneType) {
+          enhancedPrompt += `현재 씬 유형: ${emotionAwareContext.sceneType}\n\n`;
+        }
+
+        // 🧠 감정 컨텍스트 정보 추가 (Phase 4)
+        if (emotionAwareContext.currentEmotion && emotionAwareContext.emotionConfig?.enableEmotionAdjustment) {
+          enhancedPrompt += `📊 작가 감정 상태 분석:
+- 현재 감정: ${emotionAwareContext.currentEmotion.sentiment} (강도: ${Math.round(emotionAwareContext.currentEmotion.intensity * 100)}%)
+- 글쓰기 흐름: ${emotionAwareContext.currentEmotion.writingFlow}
+- 집중 상태: ${emotionAwareContext.currentEmotion.focusState}
+- 생산성 점수: ${Math.round(emotionAwareContext.currentEmotion.productivityIndicators.flowScore * 100)}%
+- 스트레스 수준: ${Math.round(emotionAwareContext.currentEmotion.stressIndicators.hesitationScore * 100)}%
+
+`;
         }
 
         enhancedPrompt += `사용자 메시지: ${message}
@@ -883,7 +956,7 @@ export class AIChatService {
     }
 
     // Fallback to basic context building
-    const project = await this.getProjectInfo(context.projectId);
+    const project = await this.getProjectInfo(emotionAwareContext.projectId);
     
     const contextualPrompt = `
 ${systemPrompt}
@@ -894,37 +967,46 @@ ${systemPrompt}
 - 타입: ${project?.project_type || '알 수 없음'}
 - 진행률: ${project?.current_word_count || 0}/${project?.target_word_count || '목표 미설정'}단어
 
-${context.activeCharacters.length > 0 ? `
+${emotionAwareContext.activeCharacters.length > 0 ? `
 활성 캐릭터:
-${context.activeCharacters.map(char => `
+${emotionAwareContext.activeCharacters.map(char => `
 - ${char.name} (${char.role}): ${char.description || '설명 없음'}
   특징: ${char.traits?.join(', ') || '없음'}
   말투: ${char.dialogue_style || '없음'}
 `).join('')}
 ` : ''}
 
-${context.currentLocation ? `
-현재 장소: ${context.currentLocation.name}
-- 설명: ${context.currentLocation.description || '설명 없음'}
-- 유형: ${context.currentLocation.location_type || '알 수 없음'}
+${emotionAwareContext.currentLocation ? `
+현재 장소: ${emotionAwareContext.currentLocation.name}
+- 설명: ${emotionAwareContext.currentLocation.description || '설명 없음'}
+- 유형: ${emotionAwareContext.currentLocation.location_type || '알 수 없음'}
 ` : ''}
 
-${context.currentDocument ? `
-현재 문서: ${context.currentDocument.title}
-- 유형: ${context.currentDocument.document_type}
-- 단어 수: ${context.currentDocument.word_count || 0}단어
+${emotionAwareContext.currentDocument ? `
+현재 문서: ${emotionAwareContext.currentDocument.title}
+- 유형: ${emotionAwareContext.currentDocument.document_type}
+- 단어 수: ${emotionAwareContext.currentDocument.word_count || 0}단어
 ` : ''}
 
-${context.selectedText ? `
-선택된 텍스트: "${context.selectedText}"
+${emotionAwareContext.selectedText ? `
+선택된 텍스트: "${emotionAwareContext.selectedText}"
 ` : ''}
 
-${context.previousText ? `
-이전 텍스트 맥락: "${context.previousText.slice(-300)}"
+${emotionAwareContext.previousText ? `
+이전 텍스트 맥락: "${emotionAwareContext.previousText.slice(-300)}"
 ` : ''}
 
-${context.sceneType ? `
-현재 씬 유형: ${context.sceneType}
+${emotionAwareContext.sceneType ? `
+현재 씬 유형: ${emotionAwareContext.sceneType}
+` : ''}
+
+${emotionAwareContext.currentEmotion && emotionAwareContext.emotionConfig?.enableEmotionAdjustment ? `
+📊 작가 감정 상태 분석:
+- 현재 감정: ${emotionAwareContext.currentEmotion.sentiment} (강도: ${Math.round(emotionAwareContext.currentEmotion.intensity * 100)}%)
+- 글쓰기 흐름: ${emotionAwareContext.currentEmotion.writingFlow}
+- 집중 상태: ${emotionAwareContext.currentEmotion.focusState}
+- 생산성 점수: ${Math.round(emotionAwareContext.currentEmotion.productivityIndicators.flowScore * 100)}%
+- 스트레스 수준: ${Math.round(emotionAwareContext.currentEmotion.stressIndicators.hesitationScore * 100)}%
 ` : ''}
 
 사용자 메시지: ${message}
@@ -934,7 +1016,9 @@ ${context.sceneType ? `
 - 프로젝트 맥락을 충분히 활용
 - 한국어 창작 특성 고려
 - 캐릭터 일관성 유지
-- 필요시 실행 가능한 액션 제안
+- 필요시 실행 가능한 액션 제공
+${emotionAwareContext.currentEmotion && emotionAwareContext.emotionConfig?.enableEmotionAdjustment ? 
+  '- 작가의 현재 감정 상태에 맞춘 톤과 내용으로 응답' : ''}
 `;
 
     return contextualPrompt;
@@ -1054,6 +1138,139 @@ ${context.sceneType ? `
 - 격려와 동기 부여
 - 추가 도움 제안
 `;
+  }
+
+  /**
+   * 🧠 감정 기반 응답 조정을 위한 프롬프트 모디파이어 생성 (Phase 4: AI Chat 감정 조정)
+   */
+  private static buildEmotionAwarePrompt(emotion?: EmotionMetrics, config?: ChatContext['emotionConfig']): string {
+    if (!emotion || !config?.enableEmotionAdjustment) {
+      return '';
+    }
+
+    const emotionPrompt = `
+
+📊 감정 인식 기반 응답 조정:
+현재 작가의 감정 상태: ${this.getEmotionDescription(emotion)}
+- 감정: ${emotion.sentiment} (강도: ${Math.round(emotion.intensity * 100)}%)
+- 글쓰기 흐름: ${emotion.writingFlow}
+- 집중 상태: ${emotion.focusState}
+- 작업 모드: ${emotion.writingMode}
+
+응답 스타일 가이드라인:
+${this.getResponseStyleGuidelines(emotion, config)}
+
+톤 조정 요구사항:
+${this.getToneAdjustmentRequirements(emotion, config)}
+`;
+
+    return emotionPrompt;
+  }
+
+  /**
+   * 감정 상태 설명 생성
+   */
+  private static getEmotionDescription(emotion: EmotionMetrics): string {
+    const stressLevel = emotion.stressIndicators.hesitationScore;
+    const flowLevel = emotion.productivityIndicators.flowScore;
+    
+    if (stressLevel > 0.7) {
+      return "높은 스트레스 상태 - 작가가 어려움을 겪고 있음";
+    } else if (flowLevel > 0.8) {
+      return "최적의 창작 흐름 상태 - 집중력과 영감이 높음";
+    } else if (emotion.sentiment === 'negative' && emotion.intensity > 0.6) {
+      return "부정적 감정 상태 - 격려와 지지가 필요함";
+    } else if (emotion.sentiment === 'positive' && emotion.intensity > 0.7) {
+      return "긍정적 에너지 상태 - 창의적 도전이 가능함";
+    } else {
+      return "안정적인 작업 상태 - 균형잡힌 지원이 적절함";
+    }
+  }
+
+  /**
+   * 응답 스타일 가이드라인 생성
+   */
+  private static getResponseStyleGuidelines(emotion: EmotionMetrics, config: ChatContext['emotionConfig']): string {
+    const { responseStyle, sensitivityLevel } = config;
+    const intensityMultiplier = sensitivityLevel === 'high' ? 1.2 : sensitivityLevel === 'low' ? 0.8 : 1.0;
+    
+    let guidelines = '';
+
+    // 감정별 기본 가이드라인
+    switch (emotion.sentiment) {
+      case 'negative':
+        if (emotion.intensity * intensityMultiplier > 0.6) {
+          guidelines += "- 공감적이고 지지적인 톤 사용\n";
+          guidelines += "- 점진적이고 실현 가능한 제안 제공\n";
+          guidelines += "- 작가의 노력을 인정하고 격려\n";
+        }
+        break;
+      
+      case 'positive':
+        if (emotion.intensity * intensityMultiplier > 0.7) {
+          guidelines += "- 에너지 있고 활발한 톤 매칭\n";
+          guidelines += "- 창의적 도전과 확장 제안\n";
+          guidelines += "- 현재 흐름을 최대한 활용하도록 안내\n";
+        }
+        break;
+        
+      case 'neutral':
+        guidelines += "- 균형잡힌 전문적 톤 유지\n";
+        guidelines += "- 명확하고 체계적인 조언 제공\n";
+        break;
+    }
+
+    // 글쓰기 흐름별 추가 가이드라인
+    if (emotion.writingFlow === 'blocked') {
+      guidelines += "- 창작 블록 극복을 위한 구체적 방법 제시\n";
+      guidelines += "- 압박감을 줄이는 대안적 접근법 제안\n";
+    } else if (emotion.writingFlow === 'inspired') {
+      guidelines += "- 영감을 구체화할 수 있는 방향 제시\n";
+      guidelines += "- 창의적 흐름을 지속하는 방법 안내\n";
+    }
+
+    // 스트레스 수준별 조정
+    if (emotion.stressIndicators.hesitationScore > 0.7) {
+      guidelines += "- 단순하고 명확한 단계 제공\n";
+      guidelines += "- 부담을 줄이는 소형 목표 설정\n";
+    }
+
+    return guidelines || "- 상황에 맞는 균형잡힌 응답 제공";
+  }
+
+  /**
+   * 톤 조정 요구사항 생성
+   */
+  private static getToneAdjustmentRequirements(emotion: EmotionMetrics, config: ChatContext['emotionConfig']): string {
+    const requirements = [];
+
+    // 응답 스타일별 톤 조정
+    if (config.responseStyle === 'empathetic') {
+      requirements.push("공감적 이해와 정서적 지지를 우선시");
+      if (emotion.sentiment === 'negative') {
+        requirements.push("위로와 격려의 언어 사용");
+      }
+    } else if (config.responseStyle === 'professional') {
+      requirements.push("객관적이고 전문적인 조언 중심");
+      requirements.push("감정을 인정하되 실용적 해결책 제시");
+    } else { // adaptive
+      if (emotion.productivityIndicators.flowScore > 0.8) {
+        requirements.push("창의적 에너지를 유지하는 활발한 톤");
+      } else if (emotion.stressIndicators.hesitationScore > 0.6) {
+        requirements.push("안정감을 주는 차분하고 지지적인 톤");
+      } else {
+        requirements.push("현재 상태에 맞는 적응적 톤 조절");
+      }
+    }
+
+    // 집중 상태별 추가 요구사항
+    if (emotion.focusState === 'overwhelmed') {
+      requirements.push("정보 과부하를 피하고 핵심만 간결하게");
+    } else if (emotion.focusState === 'distracted') {
+      requirements.push("주의를 집중시키는 명확하고 구체적인 언어");
+    }
+
+    return requirements.length > 0 ? requirements.map(req => `- ${req}`).join('\n') : "- 현재 감정 상태에 자연스럽게 맞춤";
   }
 
   /**

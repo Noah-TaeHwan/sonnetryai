@@ -1,3 +1,4 @@
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { PenTool, ChevronDown, Flame, Target, Clock, TrendingUp } from "lucide-react";
@@ -5,8 +6,7 @@ import { Card, CardHeader, CardContent } from "~/components/ui/card";
 import { Progress } from "~/components/ui/progress";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
-import { useState, useEffect } from "react";
-import { writingStatsService, type DailyWritingStats, type WritingStreak } from "~/lib/writing-stats";
+import { useWritingStats } from "~/hooks/useWritingStats";
 
 interface WritingCardProps {
   isExpanded: boolean;
@@ -30,66 +30,36 @@ export function WritingCard({
   onEndSession
 }: WritingCardProps) {
   const { t } = useTranslation();
-  const [todayStats, setTodayStats] = useState<DailyWritingStats | null>(null);
-  const [streakInfo, setStreakInfo] = useState<WritingStreak | null>(null);
-  const [isSessionActive, setIsSessionActive] = useState(false);
-  const [sessionDuration, setSessionDuration] = useState(0);
-  const [loading, setLoading] = useState(true);
+  
+  // Use the new writing stats hook
+  const {
+    todayStats,
+    streakInfo,
+    loading,
+    error,
+    isSessionActive,
+    sessionDuration,
+    startSession,
+    endSession,
+    updateSession,
+    getDailyProgress,
+    formatDuration,
+    getStreakMessage,
+    isTargetMet
+  } = useWritingStats(userId);
 
-  // Load writing statistics
-  useEffect(() => {
-    loadWritingStats();
-  }, [userId]);
-
-  // Update session duration every second when active
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    
-    if (isSessionActive) {
-      interval = setInterval(() => {
-        const duration = writingStatsService.getCurrentSessionDuration();
-        setSessionDuration(duration);
-      }, 1000);
+  // Update session when word count changes
+  React.useEffect(() => {
+    if (isSessionActive && currentWordCount !== undefined) {
+      updateSession(currentWordCount);
     }
-    
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isSessionActive]);
-
-  // Check if there's an active session on mount
-  useEffect(() => {
-    const activeSession = writingStatsService.getCurrentSession();
-    setIsSessionActive(!!activeSession);
-    if (activeSession) {
-      setSessionDuration(writingStatsService.getCurrentSessionDuration());
-    }
-  }, []);
-
-  const loadWritingStats = async () => {
-    try {
-      setLoading(true);
-      const [stats, streak] = await Promise.all([
-        writingStatsService.getTodayStats(userId),
-        writingStatsService.getWritingStreak(userId)
-      ]);
-      
-      setTodayStats(stats);
-      setStreakInfo(streak);
-    } catch (error) {
-      console.error('Error loading writing stats:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [currentWordCount, isSessionActive, updateSession]);
 
   const handleStartSession = async () => {
     if (!projectId || !documentId) return;
     
     try {
-      await writingStatsService.startSession(userId, projectId, documentId, currentWordCount);
-      setIsSessionActive(true);
-      setSessionDuration(0);
+      await startSession(projectId, documentId, currentWordCount);
       onStartSession?.();
     } catch (error) {
       console.error('Error starting writing session:', error);
@@ -98,44 +68,14 @@ export function WritingCard({
 
   const handleEndSession = async () => {
     try {
-      await writingStatsService.endSession();
-      setIsSessionActive(false);
-      setSessionDuration(0);
-      
-      // Reload stats to reflect the completed session
-      await loadWritingStats();
+      await endSession();
       onEndSession?.();
     } catch (error) {
       console.error('Error ending writing session:', error);
     }
   };
 
-  const formatDuration = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = Math.floor(seconds % 60);
-    
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    } else if (minutes > 0) {
-      return `${minutes}m ${secs}s`;
-    } else {
-      return `${secs}s`;
-    }
-  };
-
-  const getProgressPercentage = () => {
-    if (!todayStats) return 0;
-    return Math.min(100, (todayStats.totalWords / todayStats.targetWords) * 100);
-  };
-
-  const getProgressColor = () => {
-    const percentage = getProgressPercentage();
-    if (percentage >= 100) return "bg-green-500";
-    if (percentage >= 75) return "bg-blue-500";
-    if (percentage >= 50) return "bg-yellow-500";
-    return "bg-purple-500";
-  };
+  const { percentage: progressPercentage, color: progressColor } = getDailyProgress();
 
   if (loading) {
     return (
@@ -242,15 +182,15 @@ export function WritingCard({
                 </div>
                 <div className="relative">
                   <Progress
-                    value={getProgressPercentage()}
+                    value={progressPercentage}
                     className="h-2"
                   />
                   <div 
-                    className={cn("absolute top-0 left-0 h-2 rounded-full transition-all", getProgressColor())}
-                    style={{ width: `${getProgressPercentage()}%` }}
+                    className={cn("absolute top-0 left-0 h-2 rounded-full transition-all", progressColor)}
+                    style={{ width: `${progressPercentage}%` }}
                   />
                 </div>
-                {todayStats?.targetMet && (
+                {isTargetMet() && (
                   <div className="flex items-center gap-1 mt-1 text-xs text-green-400">
                     <Target className="w-3 h-3" />
                     {t("editor.targetMet")}

@@ -1,4 +1,5 @@
 import type { ChatContext } from './ai-chat-service';
+import type { EmotionMetrics, EmotionSentiment, WritingFlow, FocusState } from '../types/emotion.types';
 
 export type ResponseLength = 'brief' | 'detailed' | 'comprehensive';
 export type CreativityLevel = 'conservative' | 'balanced' | 'creative';
@@ -13,6 +14,54 @@ export interface ResponseQualitySettings {
     includeExamples: boolean;
     includeExplanations: boolean;
     preferActionableAdvice: boolean;
+  };
+}
+
+/**
+ * 🧠 감정 인식 기반 품질 평가 설정 (Phase 4: AI Chat 감정 조정)
+ */
+export interface EmotionAwareQualitySettings extends ResponseQualitySettings {
+  emotionWeights?: {
+    empathy: number;          // 공감적 응답 중요도 (0-1)
+    patience: number;         // 인내심 있는 접근 (0-1)
+    engagement: number;       // 참여도와 상호작용 (0-1)
+    clarity: number;          // 명확성과 이해도 (0-1)
+    supportiveness: number;   // 지지적 태도 (0-1)
+    adaptability: number;     // 상황 적응성 (0-1)
+  };
+  emotionSensitivity?: 'low' | 'medium' | 'high';
+}
+
+/**
+ * 감정별 품질 가중치 매핑
+ */
+export interface EmotionQualityWeights {
+  [key: string]: {
+    empathy: number;
+    patience: number;
+    engagement: number;
+    clarity: number;
+    supportiveness: number;
+    adaptability: number;
+  };
+}
+
+/**
+ * 감정 기반 피드백 데이터
+ */
+export interface EmotionAwareFeedbackData extends FeedbackData {
+  emotionContext?: {
+    sentiment: EmotionSentiment;
+    writingFlow: WritingFlow;
+    focusState: FocusState;
+    stressLevel: number;
+    emotionIntensity: number;
+  };
+  emotionMatching?: {
+    appropriateTone: number;     // 톤 적절성 (0-1)
+    emotionalSupport: number;    // 감정적 지지 (0-1)
+    contextAwareness: number;    // 상황 인식 (0-1)
+    responseRelevance: number;   // 응답 적절성 (0-1)
   };
 }
 
@@ -179,6 +228,121 @@ SF 장르 특성을 고려하여:
   };
 
   /**
+   * 🧠 감정별 품질 가중치 매핑 (Phase 4: AI Chat 감정 조정)
+   */
+  private static readonly EMOTION_QUALITY_WEIGHTS: EmotionQualityWeights = {
+    // 감정 상태별 가중치
+    negative: {
+      empathy: 0.9,         // 부정적 감정 시 공감이 최우선
+      patience: 0.8,        // 인내심 있는 접근 필요
+      engagement: 0.6,      // 적당한 참여도 유지
+      clarity: 0.8,         // 명확한 소통 중요
+      supportiveness: 0.9,  // 지지적 태도 필수
+      adaptability: 0.7     // 상황에 맞춘 적응
+    },
+    positive: {
+      empathy: 0.6,         // 기본적인 공감 유지
+      patience: 0.5,        // 빠른 진행 가능
+      engagement: 0.9,      // 높은 참여도로 에너지 매칭
+      clarity: 0.7,         // 명확성 유지
+      supportiveness: 0.6,  // 적당한 지지
+      adaptability: 0.8     // 창의적 도전 수용
+    },
+    neutral: {
+      empathy: 0.7,         // 균형잡힌 공감
+      patience: 0.7,        // 적당한 속도
+      engagement: 0.7,      // 표준 참여도
+      clarity: 0.8,         // 명확성 중시
+      supportiveness: 0.7,  // 균형잡힌 지지
+      adaptability: 0.8     // 유연한 대응
+    },
+    mixed: {
+      empathy: 0.8,         // 복잡한 감정 상태 이해
+      patience: 0.8,        // 신중한 접근
+      engagement: 0.7,      // 적절한 참여
+      clarity: 0.9,         // 혼란 방지를 위한 명확성
+      supportiveness: 0.8,  // 안정감 제공
+      adaptability: 0.9     // 상황 변화에 유연 대응
+    },
+
+    // 글쓰기 흐름별 가중치
+    blocked: {
+      empathy: 0.9,         // 블록 상태 이해
+      patience: 0.9,        // 충분한 시간 허용
+      engagement: 0.5,      // 부담 줄이는 참여
+      clarity: 0.8,         // 명확한 단계 제시
+      supportiveness: 0.9,  // 강한 지지와 격려
+      adaptability: 0.8     // 다양한 해결책 제시
+    },
+    inspired: {
+      empathy: 0.6,         // 기본적 이해
+      patience: 0.4,        // 빠른 진행
+      engagement: 0.9,      // 영감 유지를 위한 높은 참여
+      clarity: 0.7,         // 흐름 방해하지 않는 선에서
+      supportiveness: 0.6,  // 창의성 독려
+      adaptability: 0.9     // 창의적 방향 수용
+    },
+    smooth: {
+      empathy: 0.6,         // 적당한 공감
+      patience: 0.6,        // 정상 속도
+      engagement: 0.8,      // 좋은 흐름 유지
+      clarity: 0.8,         // 지속적 명확성
+      supportiveness: 0.7,  // 지속적 지지
+      adaptability: 0.7     // 흐름 유지 우선
+    },
+    hesitant: {
+      empathy: 0.8,         // 망설임 이해
+      patience: 0.9,        // 충분한 시간 제공
+      engagement: 0.6,      // 부담 없는 참여
+      clarity: 0.9,         // 매우 명확한 안내
+      supportiveness: 0.8,  // 확신 제공
+      adaptability: 0.7     // 안전한 대안 제시
+    },
+    rushed: {
+      empathy: 0.7,         // 급함 이해
+      patience: 0.3,        // 빠른 대응
+      engagement: 0.8,      // 효율적 참여
+      clarity: 0.9,         // 즉시 이해 가능한 명확성
+      supportiveness: 0.6,  // 효율성 우선
+      adaptability: 0.8     // 빠른 해결책
+    },
+
+    // 집중 상태별 가중치
+    focused: {
+      empathy: 0.6,         // 기본적 이해
+      patience: 0.7,        // 집중 방해하지 않는 속도
+      engagement: 0.8,      // 집중력 유지 지원
+      clarity: 0.9,         // 집중력 지원을 위한 명확성
+      supportiveness: 0.6,  // 집중 유지 우선
+      adaptability: 0.7     // 집중 흐름 고려
+    },
+    distracted: {
+      empathy: 0.7,         // 산만함 이해
+      patience: 0.8,        // 주의 집중을 위한 시간
+      engagement: 0.9,      // 관심 끌기 위한 높은 참여
+      clarity: 0.9,         // 주의 집중을 위한 명확성
+      supportiveness: 0.7,  // 재집중 도움
+      adaptability: 0.8     // 주의 끄는 다양한 방법
+    },
+    overwhelmed: {
+      empathy: 0.9,         // 압도감 완전 이해
+      patience: 0.9,        // 충분한 여유 제공
+      engagement: 0.4,      // 부담 최소화
+      clarity: 0.9,         // 단순명료함
+      supportiveness: 0.9,  // 강한 지지와 안정감
+      adaptability: 0.6     // 단순한 대안만 제시
+    },
+    relaxed: {
+      empathy: 0.6,         // 편안함 유지
+      patience: 0.6,        // 여유로운 속도
+      engagement: 0.7,      // 편안한 참여
+      clarity: 0.7,         // 적절한 명확성
+      supportiveness: 0.6,  // 편안한 분위기 유지
+      adaptability: 0.8     // 창의적 탐구 가능
+    }
+  };
+
+  /**
    * 한국어 창작 특화 기본 프롬프트 생성
    */
   static buildKoreanWritingPrompt(): string {
@@ -283,6 +447,179 @@ SF 장르 특성을 고려하여:
     }
 
     return qualityPrompt;
+  }
+
+  /**
+   * 🧠 감정 인식 기반 품질 가중치 계산 (Phase 4: AI Chat 감정 조정)
+   */
+  static calculateEmotionAwareWeights(emotion: EmotionMetrics): EmotionAwareQualitySettings['emotionWeights'] {
+    const sentiment = emotion.sentiment;
+    const writingFlow = emotion.writingFlow;
+    const focusState = emotion.focusState;
+    const stressLevel = emotion.stressIndicators.hesitationScore;
+
+    // 기본 감정 상태 가중치
+    let baseWeights = this.EMOTION_QUALITY_WEIGHTS[sentiment] || this.EMOTION_QUALITY_WEIGHTS.neutral;
+
+    // 글쓰기 흐름 가중치
+    const flowWeights = this.EMOTION_QUALITY_WEIGHTS[writingFlow] || this.EMOTION_QUALITY_WEIGHTS.smooth;
+
+    // 집중 상태 가중치
+    const focusWeights = this.EMOTION_QUALITY_WEIGHTS[focusState] || this.EMOTION_QUALITY_WEIGHTS.focused;
+
+    // 가중치 조합 (기본 50%, 흐름 30%, 집중 20%)
+    const combinedWeights: EmotionAwareQualitySettings['emotionWeights'] = {
+      empathy: Math.min(1, baseWeights.empathy * 0.5 + flowWeights.empathy * 0.3 + focusWeights.empathy * 0.2),
+      patience: Math.min(1, baseWeights.patience * 0.5 + flowWeights.patience * 0.3 + focusWeights.patience * 0.2),
+      engagement: Math.min(1, baseWeights.engagement * 0.5 + flowWeights.engagement * 0.3 + focusWeights.engagement * 0.2),
+      clarity: Math.min(1, baseWeights.clarity * 0.5 + flowWeights.clarity * 0.3 + focusWeights.clarity * 0.2),
+      supportiveness: Math.min(1, baseWeights.supportiveness * 0.5 + flowWeights.supportiveness * 0.3 + focusWeights.supportiveness * 0.2),
+      adaptability: Math.min(1, baseWeights.adaptability * 0.5 + flowWeights.adaptability * 0.3 + focusWeights.adaptability * 0.2)
+    };
+
+    // 스트레스 수준에 따른 조정
+    if (stressLevel > 0.7) {
+      // 높은 스트레스: 공감과 지지 강화, 참여도 감소
+      combinedWeights.empathy = Math.min(1, combinedWeights.empathy! * 1.2);
+      combinedWeights.supportiveness = Math.min(1, combinedWeights.supportiveness! * 1.2);
+      combinedWeights.engagement = Math.max(0, combinedWeights.engagement! * 0.7);
+      combinedWeights.clarity = Math.min(1, combinedWeights.clarity! * 1.1);
+    } else if (stressLevel < 0.3) {
+      // 낮은 스트레스: 참여도와 적응성 강화
+      combinedWeights.engagement = Math.min(1, combinedWeights.engagement! * 1.2);
+      combinedWeights.adaptability = Math.min(1, combinedWeights.adaptability! * 1.1);
+    }
+
+    return combinedWeights;
+  }
+
+  /**
+   * 감정 인식 기반 통합 품질 프롬프트 생성
+   */
+  static buildEmotionAwareQualityPrompt(
+    settings: EmotionAwareQualitySettings,
+    emotion: EmotionMetrics,
+    context: ChatContext,
+    mode: string
+  ): string {
+    // 기본 품질 프롬프트 생성
+    let qualityPrompt = this.buildQualityPrompt(settings, context, mode);
+
+    // 감정 가중치 계산
+    const emotionWeights = settings.emotionWeights || this.calculateEmotionAwareWeights(emotion);
+    
+    // 감정 인식 기반 추가 지침
+    qualityPrompt += '\n\n📊 감정 인식 기반 응답 품질 조정:';
+    
+    // 높은 가중치 영역들에 대한 구체적 지침
+    const highPriorityAreas = Object.entries(emotionWeights)
+      .filter(([_, weight]) => weight >= 0.8)
+      .map(([area, weight]) => ({ area, weight }))
+      .sort((a, b) => b.weight - a.weight);
+
+    if (highPriorityAreas.length > 0) {
+      qualityPrompt += '\n\n최우선 품질 요소:';
+      highPriorityAreas.forEach(({ area, weight }) => {
+        switch (area) {
+          case 'empathy':
+            qualityPrompt += `\n- 공감적 이해 (${Math.round(weight * 100)}%): 작가의 감정을 깊이 이해하고 공감하는 톤 사용`;
+            break;
+          case 'patience':
+            qualityPrompt += `\n- 인내심 있는 접근 (${Math.round(weight * 100)}%): 충분한 시간과 여유를 제공하는 조언`;
+            break;
+          case 'engagement':
+            qualityPrompt += `\n- 높은 참여도 (${Math.round(weight * 100)}%): 작가의 관심을 끌고 동기를 부여하는 상호작용`;
+            break;
+          case 'clarity':
+            qualityPrompt += `\n- 명확성 (${Math.round(weight * 100)}%): 혼란 없이 즉시 이해할 수 있는 명확한 설명`;
+            break;
+          case 'supportiveness':
+            qualityPrompt += `\n- 지지적 태도 (${Math.round(weight * 100)}%): 격려와 지지를 통한 자신감 증진`;
+            break;
+          case 'adaptability':
+            qualityPrompt += `\n- 상황 적응성 (${Math.round(weight * 100)}%): 현재 상황에 맞춘 유연한 접근법`;
+            break;
+        }
+      });
+    }
+
+    // 감정 상태 특화 지침
+    qualityPrompt += this.buildEmotionSpecificGuidelines(emotion);
+
+    // 감정 민감도 조정
+    if (settings.emotionSensitivity) {
+      qualityPrompt += `\n\n감정 민감도 수준: ${settings.emotionSensitivity}`;
+      switch (settings.emotionSensitivity) {
+        case 'high':
+          qualityPrompt += '\n- 감정 변화에 매우 민감하게 반응하여 세밀한 조정';
+          break;
+        case 'medium':
+          qualityPrompt += '\n- 감정 상태를 적절히 고려한 균형잡힌 접근';
+          break;
+        case 'low':
+          qualityPrompt += '\n- 감정적 요소를 참고하되 객관적 조언 우선';
+          break;
+      }
+    }
+
+    return qualityPrompt;
+  }
+
+  /**
+   * 감정 상태별 특화 지침 생성
+   */
+  private static buildEmotionSpecificGuidelines(emotion: EmotionMetrics): string {
+    let guidelines = '\n\n현재 감정 상태별 특화 지침:';
+
+    // 감정 상태별 구체적 지침
+    switch (emotion.sentiment) {
+      case 'negative':
+        guidelines += '\n- 부정적 감정: 위로와 격려 중심, 실현 가능한 작은 단계 제시';
+        if (emotion.intensity > 0.7) {
+          guidelines += '\n- 강한 부정 감정: 즉각적인 지지와 안정감 제공 우선';
+        }
+        break;
+      case 'positive':
+        guidelines += '\n- 긍정적 감정: 에너지를 활용한 창의적 도전 권장';
+        if (emotion.intensity > 0.7) {
+          guidelines += '\n- 강한 긍정 감정: 현재 흐름을 최대한 활용하는 방향 제시';
+        }
+        break;
+      case 'mixed':
+        guidelines += '\n- 복합 감정: 감정의 복잡성을 인정하고 단계적 접근';
+        break;
+    }
+
+    // 글쓰기 흐름별 지침
+    switch (emotion.writingFlow) {
+      case 'blocked':
+        guidelines += '\n- 창작 블록: 압박감 해소, 다양한 해결 방법 제시, 작은 성취감 제공';
+        break;
+      case 'inspired':
+        guidelines += '\n- 영감 상태: 창의적 흐름 지속 지원, 아이디어 확장 도움';
+        break;
+      case 'hesitant':
+        guidelines += '\n- 망설임: 확신을 주는 명확한 지침, 안전한 첫 단계 제시';
+        break;
+      case 'rushed':
+        guidelines += '\n- 급박함: 즉시 적용 가능한 핵심 조언, 효율성 중시';
+        break;
+    }
+
+    // 집중 상태별 지침
+    switch (emotion.focusState) {
+      case 'overwhelmed':
+        guidelines += '\n- 압도 상태: 정보량 최소화, 단순하고 명확한 단계 제시';
+        break;
+      case 'distracted':
+        guidelines += '\n- 산만함: 주의 집중을 위한 흥미로운 요소, 구체적 집중 방법';
+        break;
+      case 'focused':
+        guidelines += '\n- 집중 상태: 흐름 방해 최소화, 집중력 유지 지원';
+        break;
+    }
+
+    return guidelines;
   }
 
   /**
@@ -433,6 +770,255 @@ SF 장르 특성을 고려하여:
         preferActionableAdvice: true
       }
     };
+  }
+
+  /**
+   * 🧠 감정 인식 기반 기본 설정 반환 (Phase 4: AI Chat 감정 조정)
+   */
+  static getDefaultEmotionAwareSettings(): EmotionAwareQualitySettings {
+    return {
+      ...this.getDefaultSettings(),
+      emotionWeights: {
+        empathy: 0.7,
+        patience: 0.7,
+        engagement: 0.7,
+        clarity: 0.8,
+        supportiveness: 0.7,
+        adaptability: 0.8
+      },
+      emotionSensitivity: 'medium'
+    };
+  }
+
+  /**
+   * 감정 기반 피드백 데이터 저장
+   */
+  static async saveEmotionAwareFeedback(feedback: EmotionAwareFeedbackData): Promise<void> {
+    try {
+      const { supabase } = await import('./supabase');
+      
+      const { error } = await supabase
+        .from('ai_response_feedback')
+        .insert({
+          message_id: feedback.messageId,
+          session_id: feedback.sessionId,
+          rating: feedback.rating,
+          feedback_text: feedback.feedback,
+          context: {
+            ...feedback.context,
+            emotionContext: feedback.emotionContext,
+            emotionMatching: feedback.emotionMatching
+          },
+          created_at: feedback.timestamp.toISOString()
+        });
+
+      if (error) {
+        console.error('Failed to save emotion-aware feedback:', error);
+      } else {
+        console.log('🧠 [AI_QUALITY] 감정 기반 피드백 저장 완료:', {
+          messageId: feedback.messageId,
+          rating: feedback.rating,
+          hasEmotionContext: !!feedback.emotionContext,
+          hasEmotionMatching: !!feedback.emotionMatching
+        });
+      }
+    } catch (error) {
+      console.error('Error saving emotion-aware feedback:', error);
+    }
+  }
+
+  /**
+   * 감정 기반 피드백 트렌드 분석
+   */
+  static async analyzeEmotionAwareFeedbackTrends(sessionId: string): Promise<{
+    positiveRate: number;
+    commonIssues: string[];
+    recommendations: string[];
+    emotionMetrics: {
+      toneAppropriateness: number;
+      emotionalSupportEffectiveness: number;
+      contextAwarenessScore: number;
+      responseRelevanceScore: number;
+    };
+  }> {
+    try {
+      const { supabase } = await import('./supabase');
+      
+      const { data, error } = await supabase
+        .from('ai_response_feedback')
+        .select('*')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error || !data) {
+        return {
+          positiveRate: 0,
+          commonIssues: [],
+          recommendations: [],
+          emotionMetrics: {
+            toneAppropriateness: 0,
+            emotionalSupportEffectiveness: 0,
+            contextAwarenessScore: 0,
+            responseRelevanceScore: 0
+          }
+        };
+      }
+
+      const totalFeedback = data.length;
+      const positiveFeedback = data.filter(f => f.rating === 'positive').length;
+      const positiveRate = totalFeedback > 0 ? positiveFeedback / totalFeedback : 0;
+
+      // 감정 매칭 메트릭 계산
+      const emotionMatchingData = data
+        .filter(f => f.context?.emotionMatching)
+        .map(f => f.context.emotionMatching);
+
+      const emotionMetrics = {
+        toneAppropriateness: emotionMatchingData.length > 0 
+          ? emotionMatchingData.reduce((sum, em) => sum + (em.appropriateTone || 0), 0) / emotionMatchingData.length 
+          : 0,
+        emotionalSupportEffectiveness: emotionMatchingData.length > 0
+          ? emotionMatchingData.reduce((sum, em) => sum + (em.emotionalSupport || 0), 0) / emotionMatchingData.length
+          : 0,
+        contextAwarenessScore: emotionMatchingData.length > 0
+          ? emotionMatchingData.reduce((sum, em) => sum + (em.contextAwareness || 0), 0) / emotionMatchingData.length
+          : 0,
+        responseRelevanceScore: emotionMatchingData.length > 0
+          ? emotionMatchingData.reduce((sum, em) => sum + (em.responseRelevance || 0), 0) / emotionMatchingData.length
+          : 0
+      };
+
+      // 감정 인식 기반 공통 이슈 추출
+      const negativeFeedback = data.filter(f => f.rating === 'negative');
+      const commonIssues = this.extractEmotionAwareCommonIssues(negativeFeedback);
+
+      // 감정 기반 개선 권장사항 생성
+      const recommendations = this.generateEmotionAwareRecommendations(positiveRate, commonIssues, emotionMetrics);
+
+      console.log('🧠 [AI_QUALITY] 감정 기반 피드백 분석 완료:', {
+        positiveRate: Math.round(positiveRate * 100),
+        emotionMetrics: {
+          tone: Math.round(emotionMetrics.toneAppropriateness * 100),
+          support: Math.round(emotionMetrics.emotionalSupportEffectiveness * 100),
+          awareness: Math.round(emotionMetrics.contextAwarenessScore * 100),
+          relevance: Math.round(emotionMetrics.responseRelevanceScore * 100)
+        }
+      });
+
+      return {
+        positiveRate,
+        commonIssues,
+        recommendations,
+        emotionMetrics
+      };
+    } catch (error) {
+      console.error('Error analyzing emotion-aware feedback trends:', error);
+      return {
+        positiveRate: 0,
+        commonIssues: [],
+        recommendations: [],
+        emotionMetrics: {
+          toneAppropriateness: 0,
+          emotionalSupportEffectiveness: 0,
+          contextAwarenessScore: 0,
+          responseRelevanceScore: 0
+        }
+      };
+    }
+  }
+
+  /**
+   * 감정 인식 기반 공통 이슈 추출
+   */
+  private static extractEmotionAwareCommonIssues(negativeFeedback: any[]): string[] {
+    const issues: string[] = [];
+    
+    // 기존 키워드에 감정 관련 키워드 추가
+    const keywords = [
+      '너무 길다', '너무 짧다', '창의적이지 않다', '실용적이지 않다', '이해하기 어렵다',
+      '공감하지 않는다', '무시하는 느낌', '차가운 톤', '급하게 느껴진다', '부담스럽다',
+      '감정을 이해하지 못한다', '상황에 맞지 않다', '지지적이지 않다'
+    ];
+    
+    keywords.forEach(keyword => {
+      const count = negativeFeedback.filter(f => 
+        f.feedback_text && f.feedback_text.includes(keyword)
+      ).length;
+      
+      if (count > negativeFeedback.length * 0.2) { // 20% 이상에서 언급
+        issues.push(keyword);
+      }
+    });
+
+    // 감정 매칭 점수가 낮은 영역 식별
+    const emotionMatchingData = negativeFeedback
+      .filter(f => f.context?.emotionMatching)
+      .map(f => f.context.emotionMatching);
+
+    if (emotionMatchingData.length > 0) {
+      const avgTone = emotionMatchingData.reduce((sum, em) => sum + (em.appropriateTone || 0), 0) / emotionMatchingData.length;
+      const avgSupport = emotionMatchingData.reduce((sum, em) => sum + (em.emotionalSupport || 0), 0) / emotionMatchingData.length;
+      const avgAwareness = emotionMatchingData.reduce((sum, em) => sum + (em.contextAwareness || 0), 0) / emotionMatchingData.length;
+
+      if (avgTone < 0.5) issues.push('톤이 적절하지 않다');
+      if (avgSupport < 0.5) issues.push('감정적 지지가 부족하다');
+      if (avgAwareness < 0.5) issues.push('상황 맥락을 이해하지 못한다');
+    }
+
+    return issues;
+  }
+
+  /**
+   * 감정 기반 개선 권장사항 생성
+   */
+  private static generateEmotionAwareRecommendations(
+    positiveRate: number, 
+    commonIssues: string[], 
+    emotionMetrics: any
+  ): string[] {
+    const recommendations: string[] = [];
+
+    // 기본 품질 기반 권장사항
+    if (positiveRate < 0.6) {
+      recommendations.push('전반적인 응답 품질과 감정 인식 정확도 개선이 필요합니다');
+    }
+
+    // 감정 특화 권장사항
+    if (commonIssues.includes('공감하지 않는다') || emotionMetrics.emotionalSupportEffectiveness < 0.6) {
+      recommendations.push('공감적 표현과 감정적 지지를 강화해보세요');
+    }
+
+    if (commonIssues.includes('톤이 적절하지 않다') || emotionMetrics.toneAppropriateness < 0.6) {
+      recommendations.push('현재 감정 상태에 맞는 톤 조정이 필요합니다');
+    }
+
+    if (commonIssues.includes('상황에 맞지 않다') || emotionMetrics.contextAwarenessScore < 0.6) {
+      recommendations.push('감정 상황에 대한 맥락 이해도를 높여보세요');
+    }
+
+    if (commonIssues.includes('부담스럽다')) {
+      recommendations.push('감정 민감도를 낮추거나 참여도를 조절해보세요');
+    }
+
+    if (commonIssues.includes('급하게 느껴진다')) {
+      recommendations.push('인내심 있는 접근 방식을 늘려보세요');
+    }
+
+    // 기존 권장사항들
+    if (commonIssues.includes('너무 길다')) {
+      recommendations.push('응답 길이를 더 간결하게 조정해보세요');
+    }
+
+    if (commonIssues.includes('너무 짧다')) {
+      recommendations.push('더 상세한 설명과 예시를 포함해보세요');
+    }
+
+    if (recommendations.length === 0) {
+      recommendations.push('감정 인식 기반 응답 품질이 잘 작동하고 있습니다');
+    }
+
+    return recommendations;
   }
 
   /**

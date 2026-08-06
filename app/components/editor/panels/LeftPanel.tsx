@@ -2,8 +2,12 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, PenTool, Sparkles, Zap, Activity } from "lucide-react";
 import { WritingCard } from "../cards/WritingCard";
+import { WritingEmotionCard } from "../cards/WritingEmotionCard";
 import { StoryCard } from "../cards/StoryCard";
 import { AIQuickCard } from "../cards/AIQuickCard";
+import { PatternInsightsCard } from "../cards/PatternInsightsCard";
+import { EmotionInsightsCard } from "../cards/EmotionInsightsCard";
+import { EmotionFeedbackWidget } from "../cards/EmotionFeedbackWidget";
 import { ProjectExplorer } from "../ProjectExplorer";
 import { useContextAwareness } from "~/hooks/useContextAwareness";
 import { cn } from "~/lib/utils";
@@ -53,7 +57,7 @@ export function LeftPanel({
 }: LeftPanelProps) {
   const { t } = useTranslation();
   const [manualExpandedCards, setManualExpandedCards] = useState<Set<string>>(
-    new Set(["writing", "story"])
+    new Set(["writing", "emotion", "story"])
   );
 
   // Context awareness integration
@@ -185,6 +189,22 @@ export function LeftPanel({
           />
         </div>
 
+        {/* Writing Emotion Card */}
+        <div className={cn(
+          "transition-all duration-300",
+          isCardMinimized("emotion") && "scale-95 opacity-75",
+          // Highlight when emotion is positive and flowing
+          enableContextAwareness && "ring-1 ring-pink-400/20 shadow-sm shadow-pink-400/5"
+        )}>
+          <WritingEmotionCard
+            isExpanded={isCardExpanded("emotion")}
+            onToggle={() => toggleCard("emotion")}
+            userId={userId}
+            projectId={project?.id}
+            documentId={document?.id}
+          />
+        </div>
+
         {/* Story Context Card */}
         <div className={cn(
           "transition-all duration-300",
@@ -225,6 +245,49 @@ export function LeftPanel({
             cursorPosition={cursorPosition}
             onTextInsert={onTextInsert}
             onOpenChat={onOpenAIChat}
+          />
+        </div>
+
+        {/* Pattern Insights Card */}
+        <div className={cn(
+          "transition-all duration-300",
+          isCardMinimized("insights") && "scale-95 opacity-75",
+          // Highlight when learning confidence is high
+          enableContextAwareness && contextAwareness.typingMetrics.averageWPM > 0 &&
+          "ring-1 ring-blue-400/20 shadow-sm shadow-blue-400/5"
+        )}>
+          <PatternInsightsCard
+            isExpanded={isCardExpanded("insights")}
+            onToggle={() => toggleCard("insights")}
+            enabled={enableContextAwareness && !!project?.id && !!document?.id}
+          />
+        </div>
+
+        {/* Emotion Insights Card */}
+        <div className={cn(
+          "transition-all duration-300",
+          isCardMinimized("emotion-insights") && "scale-95 opacity-75",
+          // Subtle highlight when data is sufficient
+          enableContextAwareness && "ring-1 ring-blue-400/15 shadow-sm shadow-blue-400/3"
+        )}>
+          <EmotionInsightsCard
+            isExpanded={isCardExpanded("emotion-insights")}
+            onToggle={() => toggleCard("emotion-insights")}
+            userId={userId}
+          />
+        </div>
+
+        {/* Emotion Feedback Widget */}
+        <div className={cn(
+          "transition-all duration-300",
+          isCardMinimized("emotion-feedback") && "scale-95 opacity-75",
+          // Gentle orange glow for feedback opportunities
+          enableContextAwareness && "ring-1 ring-orange-400/15 shadow-sm shadow-orange-400/3"
+        )}>
+          <EmotionFeedbackWidget
+            isExpanded={isCardExpanded("emotion-feedback")}
+            onToggle={() => toggleCard("emotion-feedback")}
+            userId={userId}
           />
         </div>
       </div>
