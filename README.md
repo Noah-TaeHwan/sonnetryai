@@ -5,6 +5,7 @@
 <p align="center"><em>Where your manuscript meets AI — and you can still see who wrote what.</em></p>
 
 <p align="center">
+  <a href="https://github.com/Noah-TaeHwan/sonnetryai/actions/workflows/ci.yml"><img src="https://github.com/Noah-TaeHwan/sonnetryai/actions/workflows/ci.yml/badge.svg" alt="build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8b5cf6" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19">
   <img src="https://img.shields.io/badge/React_Router-v7_SSR-f44250" alt="React Router v7">
